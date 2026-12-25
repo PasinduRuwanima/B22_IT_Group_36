@@ -32,7 +32,8 @@ public final class ApiClient {
     private static <T> ApiResult<T> execute(APIRequestContext api, ApiOptions options, JavaType bodyType) {
         RequestOptions req = RequestOptions.create()
                 .setMethod(options.method())
-                .setHeader("Accept", "application/json");
+                .setHeader("Accept", "application/json")
+                .setFailOnStatusCode(false);
 
         if (options.token() != null && !options.token().isEmpty()) {
             req.setHeader("Authorization", "Bearer " + options.token());
@@ -60,17 +61,21 @@ public final class ApiClient {
         }
 
         APIResponse res = api.fetch(options.url(), req);
-        String text = res.text();
-        ApiBody<T> parsed;
-        if (text == null || text.isBlank()) {
-            parsed = new ApiBody<>();
-        } else {
-            try {
-                parsed = MAPPER.readValue(text, bodyType);
-            } catch (JsonProcessingException e) {
-                throw new RuntimeException("Failed to parse API response: " + text, e);
+        try {
+            String text = res.text();
+            ApiBody<T> parsed;
+            if (text == null || text.isBlank()) {
+                parsed = new ApiBody<>();
+            } else {
+                try {
+                    parsed = MAPPER.readValue(text, bodyType);
+                } catch (JsonProcessingException e) {
+                    throw new RuntimeException("Failed to parse API response: " + text, e);
+                }
             }
+            return new ApiResult<>(res.status(), parsed, text);
+        } finally {
+            res.dispose();
         }
-        return new ApiResult<>(res.status(), parsed, text);
     }
 }

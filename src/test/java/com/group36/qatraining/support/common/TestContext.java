@@ -28,6 +28,10 @@ public class TestContext {
         return api;
     }
 
+    public boolean hasApi() {
+        return api != null;
+    }
+
     public void setApi(APIRequestContext api) {
         this.api = api;
     }

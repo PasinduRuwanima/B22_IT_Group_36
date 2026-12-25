@@ -39,7 +39,9 @@ public class Hooks {
             playwright = createPlaywright();
         }
         ctx.setApi(playwright.request().newContext(
-                new APIRequest.NewContextOptions().setBaseURL(Config.baseUrl())
+                new APIRequest.NewContextOptions()
+                        .setBaseURL(Config.baseUrl())
+                        .setTimeout(120_000)
         ));
     }
 
@@ -95,10 +97,12 @@ public class Hooks {
             }
         }
 
-        try {
-            ctx.api().dispose();
-        } catch (Exception e) {
-            problems.add("API dispose: " + e.getMessage());
+        if (ctx.hasApi()) {
+            try {
+                ctx.api().dispose();
+            } catch (Exception e) {
+                problems.add("API dispose: " + e.getMessage());
+            }
         }
 
         if (!problems.isEmpty()) {
@@ -110,12 +114,15 @@ public class Hooks {
 
     @AfterAll
     public static void closePlaywright() {
-        if (browser != null) {
-            browser.close();
+        try {
+            if (browser != null) {
+                browser.close();
+            }
+        } finally {
+            if (playwright != null) {
+                playwright.close();
+            }
             browser = null;
-        }
-        if (playwright != null) {
-            playwright.close();
             playwright = null;
         }
     }

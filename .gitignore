@@ -1,5 +1,6 @@
 target/
 reports/
+test-results/
 .env
 app.pid
 app*.log

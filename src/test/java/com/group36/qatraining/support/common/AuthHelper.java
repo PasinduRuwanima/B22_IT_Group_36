@@ -24,7 +24,7 @@ public final class AuthHelper {
 
         ApiResult<LoginData> result = AuthApi.login(ctx.api(), role, username, password);
         LoginData data = result.body().getData();
-        if (result.status() != 200 || data == null || data.getToken() == null) {
+        if (result.status() != 200 || data == null || data.getToken() == null || data.getToken().isEmpty()) {
             throw new IllegalStateException(
                     role + " login prerequisite failed: HTTP " + result.status()
             );
