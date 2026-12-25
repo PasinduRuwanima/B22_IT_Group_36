@@ -1,7 +1,11 @@
-node_modules/
+target/
 reports/
-test-results/
 .env
 app.pid
 app*.log
 *.jar
+.idea/
+*.iml
+.classpath
+.project
+.settings/
