@@ -33,7 +33,7 @@ Fill in `ADMIN_PASSWORD` and `CLIENT_PASSWORD` in `.env` (never commit `.env`). 
 ```powershell
 npm run typecheck
 npm run test:dry
-npx cucumber-js --tags @setup
+npx cucumber-js --tags "@setup"
 npm run test:api
 npm run test:ui
 npm run test:bugs
