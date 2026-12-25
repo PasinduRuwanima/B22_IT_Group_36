@@ -1,4 +1,13 @@
 {
+  "scripts": {
+    "test": "cucumber-js",
+    "test:api": "cucumber-js --tags @api",
+    "test:ui": "cucumber-js --tags @ui",
+    "test:bugs": "cucumber-js --tags @bug",
+    "test:dry": "cucumber-js --dry-run",
+    "test:headed": "cross-env HEADLESS=false cucumber-js",
+    "typecheck": "tsc -p ."
+  },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
     "@playwright/test": "^1.66.1",
