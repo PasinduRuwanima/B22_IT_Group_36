@@ -43,3 +43,11 @@ Feature: Admin Category Management API
     And the API success flag should be true
     And the API message should be "Category created successfully"
     And the created category should have name "M1ApiSub" and parent "M1ApiMain"
+
+ Scenario: TC_API_CAT_007 - Reject creating a duplicate category name
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "M1ApiMain" and null parentId
+    Then the API status code should be 409
+    And the API success flag should be false
+
+ 
