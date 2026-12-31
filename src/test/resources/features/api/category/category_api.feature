@@ -35,3 +35,11 @@ Feature: Admin Category Management API
     And the API success flag should be true
     And the API message should be "Category created successfully"
     And the created category should have name "M1NewCat" and a positive ID
+
+  Scenario: TC_API_CAT_006 - Create a sub-category under an existing main category
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "M1ApiSub" under main category "M1ApiMain"
+    Then the API status code should be 201
+    And the API success flag should be true
+    And the API message should be "Category created successfully"
+    And the created category should have name "M1ApiSub" and parent "M1ApiMain"

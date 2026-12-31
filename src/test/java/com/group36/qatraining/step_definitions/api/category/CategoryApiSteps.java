@@ -36,6 +36,7 @@ public class CategoryApiSteps {
     private String token;
     private APIResponse response;
     private JsonNode jsonBody;
+    private Integer createdCategoryId;
 
     @Before("@category and @api")
     public void setUp() {
@@ -45,6 +46,11 @@ public class CategoryApiSteps {
 
     @After("@category and @api")
     public void tearDown() {
+        if (createdCategoryId != null && token != null && api != null) {
+            api.delete("/api/admin/categories/" + createdCategoryId,
+                    RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+            createdCategoryId = null;
+        }
         if (api != null) api.dispose();
         if (playwright != null) playwright.close();
     }
@@ -74,7 +80,7 @@ public class CategoryApiSteps {
 
     @Then("the API success flag should be {word}")
     public void theApiSuccessFlagShouldBe(String expected) {
-        assertEquals(Boolean.parseBoolean(expected), jsonBody.get("success").asBoolean());
+        assertEquals(Boolean.valueOf(expected), jsonBody.get("success").asBoolean());
     }
 
     @Then("the API message should be {string}")
@@ -103,6 +109,7 @@ public class CategoryApiSteps {
             assertTrue(item.get("name").asText().toLowerCase().contains(term.toLowerCase()));
         }
     }
+
     @When("I send a GET request to {string} without a token")
     public void iSendAGetRequestWithoutAToken(String endpoint) throws Exception {
         response = api.get(endpoint);
@@ -119,6 +126,9 @@ public class CategoryApiSteps {
                 .setHeader("Content-Type", "application/json")
                 .setData(body));
         jsonBody = mapper.readTree(response.text());
+        if (response.status() == 201 && jsonBody.has("data") && jsonBody.get("data").has("id")) {
+            createdCategoryId = jsonBody.get("data").get("id").asInt();
+        }
     }
 
     @Then("the created category should have name {string} and a positive ID")
@@ -126,5 +136,40 @@ public class CategoryApiSteps {
         JsonNode data = jsonBody.get("data");
         assertEquals(expectedName, data.get("name").asText());
         assertTrue(data.get("id").asInt() > 0, "Expected data.id to be a positive integer");
+    }
+
+    @When("I send a POST request to {string} with name {string} under main category {string}")
+    public void iSendAPostRequestWithNameUnderMainCategory(String endpoint, String name, String parentName) throws Exception {
+        APIResponse mainRes = api.get("/api/admin/categories/main",
+                RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+        assertEquals(200, mainRes.status(), "Failed to retrieve main categories");
+        JsonNode mainList = mapper.readTree(mainRes.text()).get("data");
+        int parentId = -1;
+        for (JsonNode item : mainList) {
+            if (parentName.equals(item.get("name").asText())) {
+                parentId = item.get("id").asInt();
+                break;
+            }
+        }
+        assertTrue(parentId > 0, "Main category '" + parentName + "' not found");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        response = api.post(endpoint, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + token)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+        if (response.status() == 201 && jsonBody.has("data") && jsonBody.get("data").has("id")) {
+            createdCategoryId = jsonBody.get("data").get("id").asInt();
+        }
+    }
+
+    @Then("the created category should have name {string} and parent {string}")
+    public void theCreatedCategoryShouldHaveNameAndParent(String expectedName, String expectedParent) {
+        JsonNode data = jsonBody.get("data");
+        assertEquals(expectedName, data.get("name").asText());
+        assertEquals(expectedParent, data.get("parentName").asText());
     }
 }
