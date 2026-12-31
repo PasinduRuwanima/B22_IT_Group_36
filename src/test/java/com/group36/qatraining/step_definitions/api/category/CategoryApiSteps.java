@@ -1,0 +1,95 @@
+package com.group36.qatraining.step_definitions.api.category;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.microsoft.playwright.APIRequest;
+import com.microsoft.playwright.APIRequestContext;
+import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.RequestOptions;
+
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+public class CategoryApiSteps {
+
+    private static final String BASE_URL = System.getProperty("BASE_URL",
+            System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
+    private static final String ADMIN_USER = System.getenv().getOrDefault("ADMIN_USER", "admin");
+    private static final String ADMIN_PASS = System.getenv().getOrDefault("ADMIN_PASSWORD", "Admin@123");
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private Playwright playwright;
+    private APIRequestContext api;
+    private String token;
+    private APIResponse response;
+    private JsonNode jsonBody;
+
+    @Before("@category and @api")
+    public void setUp() {
+        playwright = Playwright.create();
+        api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(BASE_URL));
+    }
+
+    @After("@category and @api")
+    public void tearDown() {
+        if (api != null) api.dispose();
+        if (playwright != null) playwright.close();
+    }
+
+    @Given("I have an active Admin API token")
+    public void iHaveAnActiveAdminApiToken() throws Exception {
+        Map<String, String> payload = Map.of("username", ADMIN_USER, "password", ADMIN_PASS);
+        APIResponse res = api.post("/api/admin/auth/login", RequestOptions.create().setData(payload));
+        assertEquals(200, res.status(), "Admin login failed");
+        JsonNode body = mapper.readTree(res.text());
+        token = body.has("data") && body.get("data").has("token")
+                ? body.get("data").get("token").asText()
+                : body.get("token").asText();
+    }
+
+    @When("I send a GET request to {string}")
+    public void iSendAGetRequestTo(String endpoint) throws Exception {
+        response = api.get(endpoint,
+                RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+        jsonBody = mapper.readTree(response.text());
+    }
+
+    @Then("the API status code should be {int}")
+    public void theApiStatusCodeShouldBe(int expected) {
+        assertEquals(expected, response.status());
+    }
+
+    @Then("the API success flag should be {word}")
+    public void theApiSuccessFlagShouldBe(String expected) {
+        assertEquals(Boolean.parseBoolean(expected), jsonBody.get("success").asBoolean());
+    }
+
+    @Then("the API message should be {string}")
+    public void theApiMessageShouldBe(String expected) {
+        assertEquals(expected, jsonBody.get("message").asText());
+    }
+
+    @Then("the category list should have {int} items sorted by ID ascending")
+    public void theCategoryListShouldHaveItemsSortedByIdAscending(int count) {
+        JsonNode content = jsonBody.get("data").get("content");
+        assertEquals(count, content.size(), "Expected " + count + " categories on page 1");
+        List<Integer> ids = new ArrayList<>();
+        for (JsonNode item : content) {
+            ids.add(item.get("id").asInt());
+        }
+        List<Integer> sorted = new ArrayList<>(ids);
+        Collections.sort(sorted);
+        assertEquals(sorted, ids, "Category IDs should be sorted ascending");
+    }
+}

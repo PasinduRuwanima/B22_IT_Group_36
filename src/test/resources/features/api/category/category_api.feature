@@ -1,2 +1,10 @@
 @category @api
 Feature: Admin Category Management API
+
+  Scenario: TC_API_CAT_001 - Get first page with default 10 categories sorted by ID ascending
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories"
+    Then the API status code should be 200
+    And the API success flag should be true
+    And the API message should be "Categories retrieved successfully"
+    And the category list should have 10 items sorted by ID ascending
