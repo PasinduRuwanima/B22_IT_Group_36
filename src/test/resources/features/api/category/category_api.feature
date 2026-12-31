@@ -27,3 +27,11 @@ Feature: Admin Category Management API
     Then the API status code should be 401
     And the API success flag should be false
     And the API message should be "Authentication required"
+
+  Scenario: TC_API_CAT_005 - Create a main category when parentId is null
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "M1NewCat" and null parentId
+    Then the API status code should be 201
+    And the API success flag should be true
+    And the API message should be "Category created successfully"
+    And the created category should have name "M1NewCat" and a positive ID

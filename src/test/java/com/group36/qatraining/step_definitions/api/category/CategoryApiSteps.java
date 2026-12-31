@@ -2,6 +2,7 @@ package com.group36.qatraining.step_definitions.api.category;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -106,5 +107,24 @@ public class CategoryApiSteps {
     public void iSendAGetRequestWithoutAToken(String endpoint) throws Exception {
         response = api.get(endpoint);
         jsonBody = mapper.readTree(response.text());
+    }
+
+    @When("I send a POST request to {string} with name {string} and null parentId")
+    public void iSendAPostRequestWithNameAndNullParentId(String endpoint, String name) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", null);
+        response = api.post(endpoint, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + token)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
+
+    @Then("the created category should have name {string} and a positive ID")
+    public void theCreatedCategoryShouldHaveNameAndPositiveId(String expectedName) {
+        JsonNode data = jsonBody.get("data");
+        assertEquals(expectedName, data.get("name").asText());
+        assertTrue(data.get("id").asInt() > 0, "Expected data.id to be a positive integer");
     }
 }
