@@ -44,3 +44,8 @@ Feature: Admin Category Management UI
     And I attempt to create a category with name "" via the UI
     Then a category validation error should be visible
 
+  Scenario: TC_UI_CAT_008 - Reject creating a category with a name shorter than 3 characters via the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I attempt to create a category with name "AB" via the UI
+    Then a category validation error should be visible
