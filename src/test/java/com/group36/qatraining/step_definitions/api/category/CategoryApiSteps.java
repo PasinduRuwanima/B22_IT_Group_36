@@ -172,4 +172,27 @@ public class CategoryApiSteps {
         assertEquals(expectedName, data.get("name").asText());
         assertEquals(expectedParent, data.get("parentName").asText());
     }
+
+    @Given("I create a temporary category named {string}")
+    public void iCreateATemporaryCategoryNamed(String name) throws Exception {
+        iSendAPostRequestWithNameAndNullParentId("/api/admin/categories", name);
+        assertEquals(201, response.status(), "Failed to create temporary category: " + response.text());
+    }
+
+    @When("I send a PUT request to update the created category name to {string}")
+    public void iSendAPutRequestToUpdateTheCreatedCategoryNameTo(String newName) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", newName);
+        body.put("parentId", null);
+        response = api.put("/api/admin/categories/" + createdCategoryId, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + token)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
+
+    @Then("the updated category name should be {string}")
+    public void theUpdatedCategoryNameShouldBe(String expectedName) {
+        assertEquals(expectedName, jsonBody.get("data").get("name").asText());
+    }
 }

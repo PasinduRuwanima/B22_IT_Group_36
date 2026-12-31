@@ -55,3 +55,11 @@ Feature: Admin Category Management API
     When I send a GET request to "/api/admin/categories/999999"
     Then the API status code should be 404
     And the API success flag should be false
+
+  Scenario: TC_API_CAT_009 - Update an existing category name
+    Given I have an active Admin API token
+    And I create a temporary category named "M1TempOld"
+    When I send a PUT request to update the created category name to "M1TempNew"
+    Then the API status code should be 200
+    And the API success flag should be true
+    And the updated category name should be "M1TempNew"
