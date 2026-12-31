@@ -18,3 +18,9 @@ Feature: Admin Category Management UI
     When I navigate to the Admin Categories page
     And I create a main category named "M1UiMain" via the UI
     Then the category "M1UiMain" should appear in the categories table
+
+  Scenario: TC_UI_CAT_004 - Create a sub-category under an existing main category via the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a sub-category named "M1UiSub" under parent "M1UiMain" via the UI
+    Then the category "M1UiSub" should appear in the categories table

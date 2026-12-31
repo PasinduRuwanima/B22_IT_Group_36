@@ -113,5 +113,23 @@ public class CategoryUiSteps {
         assertTrue(row.isVisible(), "Expected category '" + categoryName + "' to appear in the table");
     }
     
+    @When("I create a sub-category named {string} under parent {string} via the UI")
+    public void iCreateASubCategoryNamedUnderParentViaTheUi(String subCategoryName, String parentName) {
+        Locator addBtn = page.locator("button:has-text('Add'), button:has-text('New'), button:has-text('Create'), a:has-text('Add'), a:has-text('New')").first();
+        if (addBtn.isVisible()) {
+            addBtn.click();
+        }
+        Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
+        nameInput.waitFor();
+        nameInput.fill(subCategoryName);
+
+        Locator parentSelect = page.locator("select[name='parentId'], select#parentId, select[name='parent'], select").first();
+        parentSelect.waitFor();
+        parentSelect.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parentName));
+
+        Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
+        saveBtn.click();
+        page.waitForTimeout(500);
+    }
  
 }
