@@ -71,4 +71,8 @@ Feature: Admin Category Management API
     Then the API status code should be 200
     And the API success flag should be true
 
-    
+  Scenario: TC_API_CAT_011 - Return 404 when deleting a non-existent category
+    Given I have an active Admin API token
+    When I send a DELETE request to "/api/admin/categories/999999"
+    Then the API status code should be 404
+    And the API success flag should be false

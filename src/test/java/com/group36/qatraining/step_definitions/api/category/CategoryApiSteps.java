@@ -203,4 +203,11 @@ public class CategoryApiSteps {
         jsonBody = mapper.readTree(response.text());
         createdCategoryId = null;
     }
+
+    @When("I send a DELETE request to {string}")
+    public void iSendADeleteRequestTo(String endpoint) throws Exception {
+        response = api.delete(endpoint,
+                RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+        jsonBody = mapper.readTree(response.text());
+    }
 }
