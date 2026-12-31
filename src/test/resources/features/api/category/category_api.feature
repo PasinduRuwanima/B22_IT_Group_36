@@ -21,3 +21,9 @@ Feature: Admin Category Management API
     Then the API status code should be 400
     And the API success flag should be false
     And the API message should be "Size must be between 1 and 100"
+
+  Scenario: TC_API_CAT_004 - Reject request without authentication token
+    When I send a GET request to "/api/admin/categories" without a token
+    Then the API status code should be 401
+    And the API success flag should be false
+    And the API message should be "Authentication required"

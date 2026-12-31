@@ -102,4 +102,9 @@ public class CategoryApiSteps {
             assertTrue(item.get("name").asText().toLowerCase().contains(term.toLowerCase()));
         }
     }
+    @When("I send a GET request to {string} without a token")
+    public void iSendAGetRequestWithoutAToken(String endpoint) throws Exception {
+        response = api.get(endpoint);
+        jsonBody = mapper.readTree(response.text());
+    }
 }
