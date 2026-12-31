@@ -211,6 +211,35 @@ public class CategoryUiSteps {
         assertTrue(matchingRows.count() == 0,
                 "Expected no category rows to match '" + searchTerm + "', but found " + matchingRows.count());
     }
+    
+        @When("I navigate to the Admin Categories Add page")
+    public void iNavigateToTheAdminCategoriesAddPage() {
+        page.navigate(BASE_URL + "/admin/categories/add");
+        page.waitForLoadState();
+    }
+
+    @When("I attempt to create a sub-category named {string} under parent {string} via the UI")
+    public void iAttemptToCreateASubCategoryNamedUnderParentViaTheUi(String subCategoryName, String parentName) {
+        Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
+        nameInput.waitFor();
+        nameInput.fill(subCategoryName);
+
+        Locator parentSelect = page.locator("select[name='parentId'], select#parentId, select[name='parent'], select").first();
+        parentSelect.waitFor();
+        parentSelect.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parentName));
+
+        Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
+        saveBtn.click();
+        page.waitForTimeout(500);
+    }
+
+    @Then("the error message {string} should be visible")
+    public void theErrorMessageShouldBeVisible(String expectedMessage) {
+        Locator errorLocator = page.getByText(expectedMessage).first();
+        errorLocator.waitFor();
+        assertTrue(errorLocator.isVisible(),
+                "Expected error message '" + expectedMessage + "' to be visible");
+    }
 
 
 

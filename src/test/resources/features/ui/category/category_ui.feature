@@ -81,4 +81,15 @@ Feature: Admin Category Management UI
     And I create a main category named "MaxTenChar" via the UI
     Then the category "MaxTenChar" should appear in the categories table
 
+   Scenario: TC_UI_CAT_014 - Reject duplicate category name under the same parent ignoring case
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a main category named "M1Indoor" via the UI
+    And I create a sub-category named "M1Ferns" under parent "M1Indoor" via the UI
+    And I navigate to the Admin Categories Add page
+    And I attempt to create a sub-category named "m1ferns" under parent "M1Indoor" via the UI
+    Then the error message "Category name already exists" should be visible
+
+
+
 
