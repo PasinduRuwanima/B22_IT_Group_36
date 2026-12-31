@@ -88,3 +88,9 @@ Feature: Admin Category Management API
     When I send a POST request to "/api/admin/categories" with name "" and null parentId
     Then the API status code should be 400
     And the API success flag should be false
+
+  Scenario: TC_API_CAT_014 - Reject creating a category with a non-existent parentId
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "M1BadParent" and parentId 999999
+    Then the API status code should be 400
+    And the API success flag should be false

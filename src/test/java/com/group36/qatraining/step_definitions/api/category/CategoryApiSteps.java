@@ -222,4 +222,16 @@ public class CategoryApiSteps {
                 .setData(body));
         jsonBody = mapper.readTree(response.text());
     }
+
+    @When("I send a POST request to {string} with name {string} and parentId {int}")
+    public void iSendAPostRequestWithNameAndParentId(String endpoint, String name, int parentId) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        response = api.post(endpoint, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + token)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
 }
