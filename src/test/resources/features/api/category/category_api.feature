@@ -82,4 +82,9 @@ Feature: Admin Category Management API
     When I send a PUT request to "/api/admin/categories/999999" with name "NoSuchCat"
     Then the API status code should be 404
     And the API success flag should be false
-    
+
+  Scenario: TC_API_CAT_013 - Reject creating a category with a blank name
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "" and null parentId
+    Then the API status code should be 400
+    And the API success flag should be false
