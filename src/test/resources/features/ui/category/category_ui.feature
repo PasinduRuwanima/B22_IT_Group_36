@@ -56,3 +56,9 @@ Feature: Admin Category Management UI
     And I attempt to create a category with name "TooLongName1" via the UI
     Then a category validation error should be visible
 
+   Scenario: TC_UI_CAT_010 - Search for a non-existent category shows no matching rows
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I search for category "NoSuchCat9"
+    Then no category rows should match "NoSuchCat9"
+

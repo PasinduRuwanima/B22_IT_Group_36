@@ -205,6 +205,16 @@ public class CategoryUiSteps {
                 "Expected a validation error message or HTML5 invalid state for the category name field");
     }
 
+    @Then("no category rows should match {string}")
+    public void noCategoryRowsShouldMatch(String searchTerm) {
+        Locator matchingRows = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(searchTerm));
+        assertTrue(matchingRows.count() == 0,
+                "Expected no category rows to match '" + searchTerm + "', but found " + matchingRows.count());
+    }
+
+
+
+
 
  
 }
