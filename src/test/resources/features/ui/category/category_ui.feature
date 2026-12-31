@@ -12,3 +12,9 @@ Feature: Admin Category Management UI
     When I navigate to the Admin Categories page
     And I search for category "m1api"
     Then every visible category row should contain "m1api" ignoring case
+
+   Scenario: TC_UI_CAT_003 - Create a new main category through the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a main category named "M1UiMain" via the UI
+    Then the category "M1UiMain" should appear in the categories table
