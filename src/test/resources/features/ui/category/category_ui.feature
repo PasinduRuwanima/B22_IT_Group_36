@@ -75,3 +75,10 @@ Feature: Admin Category Management UI
     And I create a main category named "Abc" via the UI
     Then the category "Abc" should appear in the categories table
 
+   Scenario: TC_UI_CAT_013 - Create a category with the maximum valid length of 10 characters
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a main category named "MaxTenChar" via the UI
+    Then the category "MaxTenChar" should appear in the categories table
+
+
