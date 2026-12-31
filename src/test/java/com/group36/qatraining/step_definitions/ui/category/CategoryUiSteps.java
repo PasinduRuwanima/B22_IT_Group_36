@@ -112,7 +112,7 @@ public class CategoryUiSteps {
         row.waitFor();
         assertTrue(row.isVisible(), "Expected category '" + categoryName + "' to appear in the table");
     }
-    
+
     @When("I create a sub-category named {string} under parent {string} via the UI")
     public void iCreateASubCategoryNamedUnderParentViaTheUi(String subCategoryName, String parentName) {
         Locator addBtn = page.locator("button:has-text('Add'), button:has-text('New'), button:has-text('Create'), a:has-text('Add'), a:has-text('New')").first();
@@ -128,6 +128,24 @@ public class CategoryUiSteps {
         parentSelect.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parentName));
 
         Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
+        saveBtn.click();
+        page.waitForTimeout(500);
+    }
+
+    @When("I edit category {string} to rename it to {string}")
+    public void iEditCategoryToRenameItTo(String oldName, String newName) {
+        iSearchForCategory(oldName);
+        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(oldName)).first();
+        row.waitFor();
+
+        Locator editBtn = row.locator("button:has-text('Edit'), a:has-text('Edit'), button[title*='Edit' i]").first();
+        editBtn.click();
+
+        Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
+        nameInput.waitFor();
+        nameInput.fill(newName);
+
+        Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Update')").first();
         saveBtn.click();
         page.waitForTimeout(500);
     }
