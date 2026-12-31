@@ -50,4 +50,8 @@ Feature: Admin Category Management API
     Then the API status code should be 409
     And the API success flag should be false
 
- 
+ Scenario: TC_API_CAT_008 - Return 404 for a non-existent category ID
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories/999999"
+    Then the API status code should be 404
+    And the API success flag should be false
