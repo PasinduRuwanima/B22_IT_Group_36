@@ -69,3 +69,9 @@ Feature: Admin Category Management UI
     And I attempt to create a category with name "M1UiDup" via the UI
     Then a category validation error should be visible
 
+   Scenario: TC_UI_CAT_012 - Create a category with the minimum valid length of 3 characters
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a main category named "Abc" via the UI
+    Then the category "Abc" should appear in the categories table
+
