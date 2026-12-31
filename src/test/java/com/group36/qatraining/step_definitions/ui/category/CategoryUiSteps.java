@@ -1,0 +1,69 @@
+package com.group36.qatraining.step_definitions.ui.category;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Playwright;
+
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+public class CategoryUiSteps {
+
+    private static final String BASE_URL = System.getProperty("BASE_URL",
+            System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
+    private static final String ADMIN_USER = System.getenv().getOrDefault("ADMIN_USER", "admin");
+    private static final String ADMIN_PASS = System.getenv().getOrDefault("ADMIN_PASSWORD", "Admin@123");
+
+    private Playwright playwright;
+    private Browser browser;
+    private Page page;
+
+    @Before("@category and @ui")
+    public void setUp() {
+        playwright = Playwright.create();
+        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+        page = browser.newPage();
+    }
+
+    @After("@category and @ui")
+    public void tearDown() {
+        if (browser != null) browser.close();
+        if (playwright != null) playwright.close();
+    }
+
+    @Given("I am logged in as an Admin on the web app")
+    public void iAmLoggedInAsAnAdminOnTheWebApp() {
+        page.navigate(BASE_URL + "/admin/login");
+        page.locator("input[name='username'], input#username, input[type='text']").first().fill(ADMIN_USER);
+        page.locator("input[name='password'], input#password, input[type='password']").first().fill(ADMIN_PASS);
+        page.locator("button[type='submit']").first().click();
+        page.waitForURL(url -> !url.contains("/login"));
+    }
+
+    @When("I navigate to the Admin Categories page")
+    public void iNavigateToTheAdminCategoriesPage() {
+        page.navigate(BASE_URL + "/admin/categories");
+        page.waitForLoadState();
+    }
+
+    @Then("the categories page heading should be visible")
+    public void theCategoriesPageHeadingShouldBeVisible() {
+        Locator heading = page.locator("h1, h2").filter(new Locator.FilterOptions().setHasText("Categor")).first();
+        heading.waitFor();
+        assertTrue(heading.isVisible(), "Expected Categories page heading to be visible");
+    }
+
+    @Then("the categories table should display at least {int} row")
+    public void theCategoriesTableShouldDisplayAtLeastRow(int minRows) {
+        Locator rows = page.locator("table tbody tr");
+        rows.first().waitFor();
+        assertTrue(rows.count() >= minRows, "Expected at least " + minRows + " category row(s), found " + rows.count());
+    }
+}
