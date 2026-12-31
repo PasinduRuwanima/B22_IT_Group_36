@@ -107,3 +107,9 @@ Feature: Admin Category Management API
     When I send a POST request to "/api/admin/categories" with name "TooLongName1" and null parentId
     Then the API status code should be 400
     And the API success flag should be false
+
+  Scenario: TC_API_CAT_017 - Reject creating a category with a name shorter than 3 characters
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "AB" and null parentId
+    Then the API status code should be 400
+    And the API success flag should be false
