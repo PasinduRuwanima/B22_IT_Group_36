@@ -1,5 +1,7 @@
 package com.group36.qatraining.step_definitions.ui.category;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Browser;
@@ -7,6 +9,7 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.SelectOption;
 
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
@@ -38,6 +41,30 @@ public class CategoryUiSteps {
         if (playwright != null) playwright.close();
     }
 
+    @Given("I am not logged in to the web app")
+    public void iAmNotLoggedInToTheWebApp() {
+        page.context().clearCookies();
+    }
+
+    @When("I navigate directly to {string}")
+    public void iNavigateDirectlyTo(String path) {
+        page.navigate(BASE_URL + path);
+        page.waitForLoadState();
+    }
+
+    @Then("I should be redirected to {string}")
+    public void iShouldBeRedirectedTo(String expectedPath) {
+        page.waitForTimeout(500);
+        assertTrue(page.url().contains(expectedPath),
+                "Expected URL to contain '" + expectedPath + "', but was: " + page.url());
+    }
+
+    @Then("the categories table should not be displayed")
+    public void theCategoriesTableShouldNotBeDisplayed() {
+        assertTrue(page.locator("table tbody tr").count() == 0,
+                "Expected categories table not to be displayed for Guest");
+    }
+
     @Given("I am logged in as an Admin on the web app")
     public void iAmLoggedInAsAnAdminOnTheWebApp() {
         page.navigate(BASE_URL + "/admin/login");
@@ -66,6 +93,37 @@ public class CategoryUiSteps {
         rows.first().waitFor();
         assertTrue(rows.count() >= minRows, "Expected at least " + minRows + " category row(s), found " + rows.count());
     }
+
+    @Then("the categories table should display {int} rows on page 1")
+    public void theCategoriesTableShouldDisplayRowsOnPage1(int expectedCount) {
+        Locator rows = page.locator("table tbody tr");
+        rows.first().waitFor();
+        assertTrue(rows.count() == expectedCount,
+                "Expected " + expectedCount + " rows on page 1, but found " + rows.count());
+    }
+
+    @Then("the category IDs should be sorted in ascending order")
+    public void theCategoryIdsShouldBeSortedInAscendingOrder() {
+        List<String> idTexts = page.locator("table tbody tr td:first-child").allInnerTexts();
+        int prev = Integer.MIN_VALUE;
+        for (String text : idTexts) {
+            String digits = text.trim().replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) {
+                int current = Integer.parseInt(digits);
+                assertTrue(current >= prev, "IDs are not in ascending order: " + prev + " before " + current);
+                prev = current;
+            }
+        }
+    }
+
+    @When("I go to page 2 of the categories table")
+    public void iGoToPage2OfTheCategoriesTable() {
+        Locator page2Btn = page.locator("a:has-text('2'), button:has-text('2'), a:has-text('Next'), button:has-text('Next')").first();
+        page2Btn.waitFor();
+        page2Btn.click();
+        page.waitForTimeout(500);
+    }
+
     @When("I search for category {string}")
     public void iSearchForCategory(String searchTerm) {
         Locator searchInput = page.locator("input[type='search'], input[name='search'], input[placeholder*='Search' i]").first();
@@ -86,6 +144,44 @@ public class CategoryUiSteps {
             assertTrue(rowText.contains(searchTerm.toLowerCase()),
                     "Row " + (i + 1) + " did not contain '" + searchTerm + "': " + rowText);
         }
+    }
+
+    @When("I filter categories by parent {string}")
+    public void iFilterCategoriesByParent(String parentName) {
+        Locator filterSelect = page.locator("select[name*='parent' i], select#parentFilter, select").first();
+        filterSelect.waitFor();
+        filterSelect.selectOption(new SelectOption().setLabel(parentName));
+        page.waitForTimeout(500);
+    }
+
+    @When("I sort categories by Parent ascending")
+    public void iSortCategoriesByParentAscending() {
+        Locator parentHeader = page.locator("th:has-text('Parent'), a:has-text('Parent'), button:has-text('Parent')").first();
+        parentHeader.waitFor();
+        parentHeader.click();
+        page.waitForTimeout(500);
+    }
+
+    @When("I sort categories by Parent descending")
+    public void iSortCategoriesByParentDescending() {
+        Locator parentHeader = page.locator("th:has-text('Parent'), a:has-text('Parent'), button:has-text('Parent')").first();
+        parentHeader.waitFor();
+        parentHeader.click();
+        page.waitForTimeout(500);
+    }
+
+    @Then("main categories with no parent should appear first")
+    public void mainCategoriesWithNoParentShouldAppearFirst() {
+        String firstParentCell = page.locator("table tbody tr").first().locator("td").nth(2).innerText().trim();
+        assertTrue(firstParentCell.isEmpty() || firstParentCell.equals("-") || firstParentCell.equalsIgnoreCase("None"),
+                "Expected first row to have no parent, but found: " + firstParentCell);
+    }
+
+    @Then("main categories with no parent should appear last")
+    public void mainCategoriesWithNoParentShouldAppearLast() {
+        String lastParentCell = page.locator("table tbody tr").last().locator("td").nth(2).innerText().trim();
+        assertTrue(lastParentCell.isEmpty() || lastParentCell.equals("-") || lastParentCell.equalsIgnoreCase("None"),
+                "Expected last row to have no parent, but found: " + lastParentCell);
     }
 
     @When("I create a main category named {string} via the UI")
@@ -125,7 +221,7 @@ public class CategoryUiSteps {
 
         Locator parentSelect = page.locator("select[name='parentId'], select#parentId, select[name='parent'], select").first();
         parentSelect.waitFor();
-        parentSelect.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parentName));
+        parentSelect.selectOption(new SelectOption().setLabel(parentName));
 
         Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
         saveBtn.click();
@@ -165,7 +261,6 @@ public class CategoryUiSteps {
             confirmBtn.waitFor(new Locator.WaitForOptions().setTimeout(2000));
             confirmBtn.click();
         } catch (Exception ignored) {
-           
         }
         page.waitForTimeout(800);
     }
@@ -211,8 +306,15 @@ public class CategoryUiSteps {
         assertTrue(matchingRows.count() == 0,
                 "Expected no category rows to match '" + searchTerm + "', but found " + matchingRows.count());
     }
-    
-        @When("I navigate to the Admin Categories Add page")
+
+    @Then("the message {string} should be visible")
+    public void theMessageShouldBeVisible(String expectedMessage) {
+        Locator msg = page.getByText(expectedMessage).first();
+        msg.waitFor();
+        assertTrue(msg.isVisible(), "Expected message '" + expectedMessage + "' to be visible");
+    }
+
+    @When("I navigate to the Admin Categories Add page")
     public void iNavigateToTheAdminCategoriesAddPage() {
         page.navigate(BASE_URL + "/admin/categories/add");
         page.waitForLoadState();
@@ -226,7 +328,7 @@ public class CategoryUiSteps {
 
         Locator parentSelect = page.locator("select[name='parentId'], select#parentId, select[name='parent'], select").first();
         parentSelect.waitFor();
-        parentSelect.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(parentName));
+        parentSelect.selectOption(new SelectOption().setLabel(parentName));
 
         Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
         saveBtn.click();
@@ -240,7 +342,7 @@ public class CategoryUiSteps {
         assertTrue(errorLocator.isVisible(),
                 "Expected error message '" + expectedMessage + "' to be visible");
     }
-    
+
     @When("I navigate to the Edit Category page for ID {string}")
     public void iNavigateToTheEditCategoryPageForId(String categoryId) {
         page.navigate(BASE_URL + "/admin/categories/edit/" + categoryId);
