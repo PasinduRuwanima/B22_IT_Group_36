@@ -149,5 +149,38 @@ public class CategoryUiSteps {
         saveBtn.click();
         page.waitForTimeout(500);
     }
+
+    @When("I delete the category {string} via the UI")
+    public void iDeleteTheCategoryViaTheUi(String categoryName) {
+        iSearchForCategory(categoryName);
+        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(categoryName)).first();
+        row.waitFor();
+
+        page.onceDialog(dialog -> dialog.accept());
+        Locator deleteBtn = row.locator("button:has-text('Delete'), a:has-text('Delete'), button[title*='Delete' i]").first();
+        deleteBtn.click();
+
+        Locator confirmBtn = page.locator(".modal button:has-text('Delete'), .modal button:has-text('Confirm'), button:has-text('Confirm'), button:has-text('Yes')").first();
+        try {
+            confirmBtn.waitFor(new Locator.WaitForOptions().setTimeout(2000));
+            confirmBtn.click();
+        } catch (Exception ignored) {
+           
+        }
+        page.waitForTimeout(800);
+    }
+
+    
+
+    @Then("the category {string} should not appear in the categories table")
+    public void theCategoryShouldNotAppearInTheCategoriesTable(String categoryName) {
+        page.navigate(BASE_URL + "/admin/categories");
+        page.waitForLoadState();
+        iSearchForCategory(categoryName);
+        Locator matchingRows = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(categoryName));
+        assertTrue(matchingRows.count() == 0,
+                "Expected category '" + categoryName + "' to be deleted, but it still appears in the table");
+    }
+
  
 }

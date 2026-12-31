@@ -30,3 +30,11 @@ Feature: Admin Category Management UI
     When I navigate to the Admin Categories page
     And I edit category "M1UiMain" to rename it to "M1UiEdit"
     Then the category "M1UiEdit" should appear in the categories table
+
+  Scenario: TC_UI_CAT_006 - Delete an existing category via the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I delete the category "M1UiSub" via the UI
+    And I delete the category "M1UiEdit" via the UI
+    Then the category "M1UiEdit" should not appear in the categories table
+
