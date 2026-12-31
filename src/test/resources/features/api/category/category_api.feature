@@ -63,3 +63,12 @@ Feature: Admin Category Management API
     Then the API status code should be 200
     And the API success flag should be true
     And the updated category name should be "M1TempNew"
+
+  Scenario: TC_API_CAT_010 - Delete an existing category
+    Given I have an active Admin API token
+    And I create a temporary category named "M1TempDel"
+    When I send a DELETE request for the created category
+    Then the API status code should be 200
+    And the API success flag should be true
+
+    

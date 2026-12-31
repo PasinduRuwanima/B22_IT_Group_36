@@ -195,4 +195,12 @@ public class CategoryApiSteps {
     public void theUpdatedCategoryNameShouldBe(String expectedName) {
         assertEquals(expectedName, jsonBody.get("data").get("name").asText());
     }
+
+    @When("I send a DELETE request for the created category")
+    public void iSendADeleteRequestForTheCreatedCategory() throws Exception {
+        response = api.delete("/api/admin/categories/" + createdCategoryId,
+                RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+        jsonBody = mapper.readTree(response.text());
+        createdCategoryId = null;
+    }
 }
