@@ -210,4 +210,16 @@ public class CategoryApiSteps {
                 RequestOptions.create().setHeader("Authorization", "Bearer " + token));
         jsonBody = mapper.readTree(response.text());
     }
+
+    @When("I send a PUT request to {string} with name {string}")
+    public void iSendAPutRequestToWithName(String endpoint, String name) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", null);
+        response = api.put(endpoint, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + token)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
 }
