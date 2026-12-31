@@ -8,3 +8,9 @@ Feature: Admin Category Management API
     And the API success flag should be true
     And the API message should be "Categories retrieved successfully"
     And the category list should have 10 items sorted by ID ascending
+
+  Scenario: TC_API_CAT_002 - Search categories by partial name ignoring case
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories?search=m1API"
+    Then the API status code should be 200
+    And every returned category name should contain "m1api" ignoring case

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -91,5 +92,14 @@ public class CategoryApiSteps {
         List<Integer> sorted = new ArrayList<>(ids);
         Collections.sort(sorted);
         assertEquals(sorted, ids, "Category IDs should be sorted ascending");
+    }
+
+    @Then("every returned category name should contain {string} ignoring case")
+    public void everyReturnedCategoryNameShouldContain(String term) {
+        JsonNode content = jsonBody.get("data").get("content");
+        assertTrue(content.size() > 0, "Expected at least 1 matching category");
+        for (JsonNode item : content) {
+            assertTrue(item.get("name").asText().toLowerCase().contains(term.toLowerCase()));
+        }
     }
 }
