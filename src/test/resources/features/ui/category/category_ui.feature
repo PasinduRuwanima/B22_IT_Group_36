@@ -38,3 +38,9 @@ Feature: Admin Category Management UI
     And I delete the category "M1UiEdit" via the UI
     Then the category "M1UiEdit" should not appear in the categories table
 
+  Scenario: TC_UI_CAT_007 - Reject creating a category with a blank name via the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I attempt to create a category with name "" via the UI
+    Then a category validation error should be visible
+

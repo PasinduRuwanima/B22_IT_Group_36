@@ -170,8 +170,6 @@ public class CategoryUiSteps {
         page.waitForTimeout(800);
     }
 
-    
-
     @Then("the category {string} should not appear in the categories table")
     public void theCategoryShouldNotAppearInTheCategoriesTable(String categoryName) {
         page.navigate(BASE_URL + "/admin/categories");
@@ -181,6 +179,32 @@ public class CategoryUiSteps {
         assertTrue(matchingRows.count() == 0,
                 "Expected category '" + categoryName + "' to be deleted, but it still appears in the table");
     }
+
+    @When("I attempt to create a category with name {string} via the UI")
+    public void iAttemptToCreateACategoryWithNameViaTheUi(String categoryName) {
+        Locator addBtn = page.locator("button:has-text('Add'), button:has-text('New'), button:has-text('Create'), a:has-text('Add'), a:has-text('New')").first();
+        if (addBtn.isVisible()) {
+            addBtn.click();
+        }
+        Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
+        nameInput.waitFor();
+        nameInput.fill(categoryName);
+
+        Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
+        saveBtn.click();
+        page.waitForTimeout(500);
+    }
+
+    @Then("a category validation error should be visible")
+    public void aCategoryValidationErrorShouldBeVisible() {
+        Locator errorMsg = page.locator(".invalid-feedback, .text-danger, .alert-danger, [role='alert'], .error").first();
+        Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
+        boolean hasBrowserValidation = Boolean.TRUE.equals(
+                nameInput.evaluate("el => el.checkValidity && !el.checkValidity()"));
+        assertTrue(hasBrowserValidation || errorMsg.isVisible(),
+                "Expected a validation error message or HTML5 invalid state for the category name field");
+    }
+
 
  
 }
