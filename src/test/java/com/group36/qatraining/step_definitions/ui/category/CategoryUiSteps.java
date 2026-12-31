@@ -240,10 +240,11 @@ public class CategoryUiSteps {
         assertTrue(errorLocator.isVisible(),
                 "Expected error message '" + expectedMessage + "' to be visible");
     }
-
-
-
-
-
+    
+    @When("I navigate to the Edit Category page for ID {string}")
+    public void iNavigateToTheEditCategoryPageForId(String categoryId) {
+        page.navigate(BASE_URL + "/admin/categories/edit/" + categoryId);
+        page.waitForLoadState();
+    }
  
 }

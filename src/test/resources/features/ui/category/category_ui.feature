@@ -90,6 +90,11 @@ Feature: Admin Category Management UI
     And I attempt to create a sub-category named "m1ferns" under parent "M1Indoor" via the UI
     Then the error message "Category name already exists" should be visible
 
+   Scenario: TC_UI_CAT_015 - Edit Category page shows "Category not found" for a non-existent ID
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Edit Category page for ID "99999"
+    Then the error message "Category not found" should be visible
+
 
 
 
