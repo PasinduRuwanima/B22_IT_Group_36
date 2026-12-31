@@ -14,3 +14,10 @@ Feature: Admin Category Management API
     When I send a GET request to "/api/admin/categories?search=m1API"
     Then the API status code should be 200
     And every returned category name should contain "m1api" ignoring case
+
+   Scenario: TC_API_CAT_003 - Reject page size above maximum of 100
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories?size=101"
+    Then the API status code should be 400
+    And the API success flag should be false
+    And the API message should be "Size must be between 1 and 100"
