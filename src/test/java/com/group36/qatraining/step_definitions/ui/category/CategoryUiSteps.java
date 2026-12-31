@@ -66,4 +66,26 @@ public class CategoryUiSteps {
         rows.first().waitFor();
         assertTrue(rows.count() >= minRows, "Expected at least " + minRows + " category row(s), found " + rows.count());
     }
+    @When("I search for category {string}")
+    public void iSearchForCategory(String searchTerm) {
+        Locator searchInput = page.locator("input[type='search'], input[name='search'], input[placeholder*='Search' i]").first();
+        searchInput.waitFor();
+        searchInput.fill(searchTerm);
+        searchInput.press("Enter");
+        page.waitForTimeout(500);
+    }
+
+    @Then("every visible category row should contain {string} ignoring case")
+    public void everyVisibleCategoryRowShouldContainIgnoringCase(String searchTerm) {
+        Locator rows = page.locator("table tbody tr");
+        rows.first().waitFor();
+        int count = rows.count();
+        assertTrue(count > 0, "Expected at least 1 matching category row for search term: " + searchTerm);
+        for (int i = 0; i < count; i++) {
+            String rowText = rows.nth(i).innerText().toLowerCase();
+            assertTrue(rowText.contains(searchTerm.toLowerCase()),
+                    "Row " + (i + 1) + " did not contain '" + searchTerm + "': " + rowText);
+        }
+    }
+ 
 }
