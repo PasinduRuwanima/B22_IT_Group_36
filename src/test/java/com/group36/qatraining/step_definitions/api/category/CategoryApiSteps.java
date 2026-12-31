@@ -234,4 +234,14 @@ public class CategoryApiSteps {
                 .setData(body));
         jsonBody = mapper.readTree(response.text());
     }
+    @When("I send a POST request to {string} with name {string} without a token")
+    public void iSendAPostRequestWithNameWithoutAToken(String endpoint, String name) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", null);
+        response = api.post(endpoint, RequestOptions.create()
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
 }

@@ -113,3 +113,8 @@ Feature: Admin Category Management API
     When I send a POST request to "/api/admin/categories" with name "AB" and null parentId
     Then the API status code should be 400
     And the API success flag should be false
+
+  Scenario: TC_API_CAT_018 - Reject creating a category without authentication token
+    When I send a POST request to "/api/admin/categories" with name "M1NoAuth" without a token
+    Then the API status code should be 401
+    And the API success flag should be false
