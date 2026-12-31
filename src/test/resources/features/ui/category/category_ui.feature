@@ -62,3 +62,10 @@ Feature: Admin Category Management UI
     And I search for category "NoSuchCat9"
     Then no category rows should match "NoSuchCat9"
 
+   Scenario: TC_UI_CAT_011 - Reject creating a duplicate category name via the UI
+    Given I am logged in as an Admin on the web app
+    When I navigate to the Admin Categories page
+    And I create a main category named "M1UiDup" via the UI
+    And I attempt to create a category with name "M1UiDup" via the UI
+    Then a category validation error should be visible
+
