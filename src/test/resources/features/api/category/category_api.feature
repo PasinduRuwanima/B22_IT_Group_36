@@ -101,3 +101,9 @@ Feature: Admin Category Management API
     When I send a PUT request to update the created category name to ""
     Then the API status code should be 400
     And the API success flag should be false
+
+  Scenario: TC_API_CAT_016 - Reject creating a category with a name longer than 10 characters
+    Given I have an active Admin API token
+    When I send a POST request to "/api/admin/categories" with name "TooLongName1" and null parentId
+    Then the API status code should be 400
+    And the API success flag should be false
