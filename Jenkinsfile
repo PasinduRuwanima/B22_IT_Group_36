@@ -26,8 +26,8 @@ pipeline {
     )
     choice(
       name: 'SUITE',
-      choices: ['confirmed', 'functional', 'review', 'api', 'ui', 'all', 'setup'],
-      description: 'Test suite slice to execute'
+      choices: ['all', 'confirmed', 'api', 'ui', 'review', 'functional', 'setup'],
+      description: 'Test suite slice to execute (all = every non-setup scenario in the selected module)'
     )
     choice(
       name: 'PLANTED_BUGS',
