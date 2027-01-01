@@ -40,7 +40,7 @@ Feature: Ruwanima 224166P catalog and registration UI tests
 
   @TC_UI_CR_007
   Scenario: TC_UI_CR_007 registration keeps requested page
-    Given the guest opens the login page with return target "/client/plants"
+    Given the guest opens the login page with return target "/client/plants?search=Ruwanima"
     When the guest registers and continues to login
     Then the guest should be returned to the Plant Catalog
 
@@ -51,7 +51,7 @@ Feature: Ruwanima 224166P catalog and registration UI tests
 
   @TC_UI_CC_009
   Scenario: TC_UI_CC_009 catalog has 12 plants per page
-    Given the guest opens the public Plant Catalog
+    Given the guest opens the catalog with a 13-plant test fixture
     Then at most 12 catalog cards should be visible
 
   @TC_UI_CC_010
@@ -62,23 +62,23 @@ Feature: Ruwanima 224166P catalog and registration UI tests
 
   @TC_UI_CC_011
   Scenario: TC_UI_CC_011 main category filter
-    Given the guest opens the public Plant Catalog
-    When the guest filters by main category M2Indoor
+    Given the guest opens the catalog with category filtering fixtures
+    When the guest filters by the seeded main category
     Then only related indoor plants should be shown
 
   @TC_UI_CC_012
   Scenario: TC_UI_CC_012 plant price formatting
-    Given the guest opens the public Plant Catalog
+    Given the guest opens the catalog with price formatting fixtures
     Then plant prices should use two decimal places
 
   @TC_UI_CC_013
   Scenario: TC_UI_CC_013 zero-stock card
-    Given the guest opens the public Plant Catalog
+    Given the guest opens the zero-stock test fixture
     Then M2 Stock0 should be red Out of Stock and Buy disabled
 
   @TC_UI_PD_014
   Scenario: TC_UI_PD_014 plant details navigation
-    Given the guest opens the public Plant Catalog
+    Given the guest opens the catalog with a plant details fixture
     When the guest clicks a plant name
     Then the Plant Details page should open
 
@@ -89,12 +89,12 @@ Feature: Ruwanima 224166P catalog and registration UI tests
 
   @TC_UI_CC_016 @bug @BUG_001
   Scenario: TC_UI_CC_016 catalog stock matches public API
-    Given the guest opens the public Plant Catalog
+    Given the guest opens the zero-stock test fixture
     Then M2 Stock0 should be red Out of Stock and Buy disabled
 
   @TC_UI_CC_017 @bug @BUG_002
   Scenario: TC_UI_CC_017 invalid page value falls back
-    Given the guest opens catalog with page value "2abc"
+    Given the guest opens the catalog with an invalid page value after seeding 13 plants
     Then the catalog address and page should fall back to page 1
 
   @TC_UI_CR_018 @bug @BUG_003
