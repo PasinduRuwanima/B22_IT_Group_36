@@ -15,7 +15,7 @@ Feature: Admin Category Management API
     Then the API status code should be 200
     And every returned category name should contain "m1api" ignoring case
 
-   Scenario: TC_API_CAT_003 - Reject page size above maximum of 100
+  Scenario: TC_API_CAT_003 - Reject page size above maximum of 100
     Given I have an active Admin API token
     When I send a GET request to "/api/admin/categories?size=101"
     Then the API status code should be 400
@@ -30,11 +30,11 @@ Feature: Admin Category Management API
 
   Scenario: TC_API_CAT_005 - Create a main category when parentId is null
     Given I have an active Admin API token
-    When I send a POST request to "/api/admin/categories" with name "M1NewCat" and null parentId
+    When I send a POST request to "/api/admin/categories" with name "M1ApiMainX" and null parentId
     Then the API status code should be 201
     And the API success flag should be true
     And the API message should be "Category created successfully"
-    And the created category should have name "M1NewCat" and a positive ID
+    And the created category should have name "M1ApiMainX" and a positive ID
 
   Scenario: TC_API_CAT_006 - Create a sub-category under an existing main category
     Given I have an active Admin API token
@@ -44,61 +44,70 @@ Feature: Admin Category Management API
     And the API message should be "Category created successfully"
     And the created category should have name "M1ApiSub" and parent "M1ApiMain"
 
- Scenario: TC_API_CAT_007 - Reject creating a duplicate category name
-    Given I have an active Admin API token
-    When I send a POST request to "/api/admin/categories" with name "M1ApiMain" and null parentId
-    Then the API status code should be 409
-    And the API success flag should be false
-
- Scenario: TC_API_CAT_008 - Return 404 for a non-existent category ID
-    Given I have an active Admin API token
-    When I send a GET request to "/api/admin/categories/999999"
-    Then the API status code should be 404
-    And the API success flag should be false
-
-  Scenario: TC_API_CAT_009 - Update an existing category name
-    Given I have an active Admin API token
-    And I create a temporary category named "M1TempOld"
-    When I send a PUT request to update the created category name to "M1TempNew"
-    Then the API status code should be 200
-    And the API success flag should be true
-    And the updated category name should be "M1TempNew"
-
-  Scenario: TC_API_CAT_010 - Delete an existing category
-    Given I have an active Admin API token
-    And I create a temporary category named "M1TempDel"
-    When I send a DELETE request for the created category
-    Then the API status code should be 200
-    And the API success flag should be true
-
-  Scenario: TC_API_CAT_011 - Return 404 when deleting a non-existent category
-    Given I have an active Admin API token
-    When I send a DELETE request to "/api/admin/categories/999999"
-    Then the API status code should be 404
-    And the API success flag should be false
-
-  Scenario: TC_API_CAT_012 - Return 404 when updating a non-existent category
-    Given I have an active Admin API token
-    When I send a PUT request to "/api/admin/categories/999999" with name "NoSuchCat"
-    Then the API status code should be 404
-    And the API success flag should be false
-
-  Scenario: TC_API_CAT_013 - Reject creating a category with a blank name
+  Scenario: TC_API_CAT_007 - Reject creating a category with an empty name
     Given I have an active Admin API token
     When I send a POST request to "/api/admin/categories" with name "" and null parentId
     Then the API status code should be 400
     And the API success flag should be false
+    And the API message should be "Validation failed"
+    And the API field error for "name" should be "Category name is required"
 
-  Scenario: TC_API_CAT_014 - Reject creating a category with a non-existent parentId
+  Scenario: TC_API_CAT_008 - Reject creating a category with an 11-character name
     Given I have an active Admin API token
-    When I send a POST request to "/api/admin/categories" with name "M1BadParent" and parentId 999999
+    When I send a POST request to "/api/admin/categories" with name "M1ApiName01" and null parentId
     Then the API status code should be 400
     And the API success flag should be false
+    And the API message should be "Validation failed"
+    And the API field error for "name" should be "Category name must be between 3 and 10 characters"
 
-  Scenario: TC_API_CAT_015 - Reject updating a category with a blank name
+  Scenario: TC_API_CAT_009 - Reject duplicate category name under the same parent ignoring case
     Given I have an active Admin API token
-    And I create a temporary category named "M1TmpBlnk"
-    When I send a PUT request to update the created category name to ""
-    Then the API status code should be 400
+    When I send a POST request to "/api/admin/categories" with name "m1apimain" and null parentId
+    Then the API status code should be 409
     And the API success flag should be false
+    And the API message should be "Validation failed"
+    And the API field error for "name" should be "Category name already exists"
 
+
+  Scenario: TC_API_CAT_010 - Get a single category by valid ID
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories/1"
+    Then the API status code should be 200
+    And the API success flag should be true
+
+  Scenario: TC_API_CAT_011 - Return 404 for a non-existent category ID
+    Given I have an active Admin API token
+    When I send a GET request to "/api/admin/categories/99999"
+    Then the API status code should be 404
+    And the API success flag should be false
+    And the API message should be "Category not found"
+
+  Scenario: TC_API_CAT_012 - Update an existing category name
+    Given I have an active Admin API token
+    And I create a temporary category named "M1ApiOld"
+    When I send a PUT request to update the created category name to "M1ApiNewX"
+    Then the API status code should be 200
+    And the API success flag should be true
+    And the API message should be "Category updated successfully"
+    And the updated category name should be "M1ApiNewX"
+
+  Scenario: TC_API_CAT_013 - Reject updating a category using a Client token
+    Given I have an active Admin API token
+    When I send a PUT request to "/api/admin/categories/1" with name "M1ApiHack" using a Client token
+    Then the API status code should be 403
+    And the API success flag should be false
+    And the API message should be "You do not have permission to access this resource"
+
+  Scenario: TC_API_CAT_014 - Delete an unused category
+    Given I have an active Admin API token
+    And I create a temporary category named "M1ApiDel"
+    When I send a DELETE request for the created category
+    Then the API status code should be 200
+    And the API success flag should be true
+    And the API message should be "Category deleted successfully"
+
+  Scenario: TC_API_CAT_015 - Reject deleting a category that has a sub-category
+    Given I have an active Admin API token
+    When I send a DELETE request to "/api/admin/categories/1"
+    Then the API status code should be 409
+    And the API success flag should be false

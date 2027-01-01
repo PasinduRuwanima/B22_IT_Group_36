@@ -234,4 +234,30 @@ public class CategoryApiSteps {
                 .setData(body));
         jsonBody = mapper.readTree(response.text());
     }
+
+    @Then("the API field error for {string} should be {string}")
+    public void theApiFieldErrorForShouldBe(String field, String expectedError) {
+        assertEquals(expectedError, jsonBody.get("errors").get(field).asText());
+    }
+
+    @When("I send a PUT request to {string} with name {string} using a Client token")
+    public void iSendAPutRequestUsingAClientToken(String endpoint, String name) throws Exception {
+        Map<String, String> clientCreds = Map.of("username", "user", "password", "User@123");
+        APIResponse loginRes = api.post("/api/client/public/auth/login",
+                RequestOptions.create().setData(clientCreds));
+        assertEquals(200, loginRes.status(), "Client login failed");
+        JsonNode loginBody = mapper.readTree(loginRes.text());
+        String clientToken = loginBody.has("data") && loginBody.get("data").has("token")
+                ? loginBody.get("data").get("token").asText()
+                : loginBody.get("token").asText();
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", null);
+        response = api.put(endpoint, RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + clientToken)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        jsonBody = mapper.readTree(response.text());
+    }
 }

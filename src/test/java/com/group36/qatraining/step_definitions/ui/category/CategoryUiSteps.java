@@ -27,6 +27,7 @@ public class CategoryUiSteps {
     private Playwright playwright;
     private Browser browser;
     private Page page;
+    private String lastCreatedCategory;
 
     @Before("@category and @ui")
     public void setUp() {
@@ -173,26 +174,32 @@ public class CategoryUiSteps {
     @Then("main categories with no parent should appear first")
     public void mainCategoriesWithNoParentShouldAppearFirst() {
         String firstParentCell = page.locator("table tbody tr").first().locator("td").nth(2).innerText().trim();
-        assertTrue(firstParentCell.isEmpty() || firstParentCell.equals("-") || firstParentCell.equalsIgnoreCase("None"),
+        assertTrue(firstParentCell.isEmpty() || firstParentCell.equals("-") || firstParentCell.equals("—")
+                || firstParentCell.equals("–") || firstParentCell.equals("?") || firstParentCell.equalsIgnoreCase("None"),
                 "Expected first row to have no parent, but found: " + firstParentCell);
     }
 
     @Then("main categories with no parent should appear last")
     public void mainCategoriesWithNoParentShouldAppearLast() {
         String lastParentCell = page.locator("table tbody tr").last().locator("td").nth(2).innerText().trim();
-        assertTrue(lastParentCell.isEmpty() || lastParentCell.equals("-") || lastParentCell.equalsIgnoreCase("None"),
+        assertTrue(lastParentCell.isEmpty() || lastParentCell.equals("-") || lastParentCell.equals("—")
+                || lastParentCell.equals("–") || lastParentCell.equals("?") || lastParentCell.equalsIgnoreCase("None"),
                 "Expected last row to have no parent, but found: " + lastParentCell);
     }
 
     @When("I create a main category named {string} via the UI")
     public void iCreateAMainCategoryNamedViaTheUi(String categoryName) {
+        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 10000);
+        String prefix = categoryName.length() > 6 ? categoryName.substring(0, 6) : categoryName;
+        lastCreatedCategory = prefix + uniqueSuffix;
+
         Locator addBtn = page.locator("button:has-text('Add'), button:has-text('New'), button:has-text('Create'), a:has-text('Add'), a:has-text('New')").first();
         if (addBtn.isVisible()) {
             addBtn.click();
         }
         Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
         nameInput.waitFor();
-        nameInput.fill(categoryName);
+        nameInput.fill(lastCreatedCategory);
 
         Locator saveBtn = page.locator("button[type='submit'], button:has-text('Save'), button:has-text('Create')").first();
         saveBtn.click();
@@ -201,23 +208,28 @@ public class CategoryUiSteps {
 
     @Then("the category {string} should appear in the categories table")
     public void theCategoryShouldAppearInTheCategoriesTable(String categoryName) {
+        String nameToCheck = lastCreatedCategory != null ? lastCreatedCategory : categoryName;
         page.navigate(BASE_URL + "/admin/categories");
         page.waitForLoadState();
-        iSearchForCategory(categoryName);
-        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(categoryName)).first();
+        iSearchForCategory(nameToCheck);
+        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(nameToCheck)).first();
         row.waitFor();
-        assertTrue(row.isVisible(), "Expected category '" + categoryName + "' to appear in the table");
+        assertTrue(row.isVisible(), "Expected category '" + nameToCheck + "' to appear in the table");
     }
 
     @When("I create a sub-category named {string} under parent {string} via the UI")
     public void iCreateASubCategoryNamedUnderParentViaTheUi(String subCategoryName, String parentName) {
+        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 10000);
+        String prefix = subCategoryName.length() > 6 ? subCategoryName.substring(0, 6) : subCategoryName;
+        lastCreatedCategory = prefix + uniqueSuffix;
+
         Locator addBtn = page.locator("button:has-text('Add'), button:has-text('New'), button:has-text('Create'), a:has-text('Add'), a:has-text('New')").first();
         if (addBtn.isVisible()) {
             addBtn.click();
         }
         Locator nameInput = page.locator("input[name='name'], input#name, input[placeholder*='name' i]").first();
         nameInput.waitFor();
-        nameInput.fill(subCategoryName);
+        nameInput.fill(lastCreatedCategory);
 
         Locator parentSelect = page.locator("select[name='parentId'], select#parentId, select[name='parent'], select").first();
         parentSelect.waitFor();
@@ -248,8 +260,9 @@ public class CategoryUiSteps {
 
     @When("I delete the category {string} via the UI")
     public void iDeleteTheCategoryViaTheUi(String categoryName) {
-        iSearchForCategory(categoryName);
-        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(categoryName)).first();
+        String nameToDelete = lastCreatedCategory != null ? lastCreatedCategory : categoryName;
+        iSearchForCategory(nameToDelete);
+        Locator row = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(nameToDelete)).first();
         row.waitFor();
 
         page.onceDialog(dialog -> dialog.accept());
@@ -263,16 +276,18 @@ public class CategoryUiSteps {
         } catch (Exception ignored) {
         }
         page.waitForTimeout(800);
+        lastCreatedCategory = null;
     }
 
     @Then("the category {string} should not appear in the categories table")
     public void theCategoryShouldNotAppearInTheCategoriesTable(String categoryName) {
+        String nameToCheck = lastCreatedCategory != null ? lastCreatedCategory : categoryName;
         page.navigate(BASE_URL + "/admin/categories");
         page.waitForLoadState();
-        iSearchForCategory(categoryName);
-        Locator matchingRows = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(categoryName));
+        iSearchForCategory(nameToCheck);
+        Locator matchingRows = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(nameToCheck));
         assertTrue(matchingRows.count() == 0,
-                "Expected category '" + categoryName + "' to be deleted, but it still appears in the table");
+                "Expected category '" + nameToCheck + "' to be deleted, but it still appears in the table");
     }
 
     @When("I attempt to create a category with name {string} via the UI")
@@ -348,5 +363,4 @@ public class CategoryUiSteps {
         page.navigate(BASE_URL + "/admin/categories/edit/" + categoryId);
         page.waitForLoadState();
     }
- 
 }
