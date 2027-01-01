@@ -11,10 +11,42 @@ public class MyPurchasesPage {
         this.page = page;
     }
 
-    // The table fills in after the purchases request, so wait for the summary line to appear.
+    // The table fills in after the purchases request: wait for a purchase or the empty message.
     public void open() {
         page.navigate("/client/purchases");
-        page.getByTestId("list-summary").waitFor();
+        page.locator("#purchases-body tr[data-id], [data-testid='purchases-empty']").first().waitFor();
+    }
+
+    public Locator alert() {
+        return page.getByTestId("page-alert");
+    }
+
+    public Locator emptyMessage() {
+        return page.getByTestId("purchases-empty");
+    }
+
+    public Locator browsePlants() {
+        return page.getByTestId("browse-plants");
+    }
+
+    public Locator headers() {
+        return page.getByTestId("purchases-table").locator("thead th");
+    }
+
+    public Locator rows() {
+        return page.locator("#purchases-body tr[data-id]");
+    }
+
+    public Locator rowById(int purchaseId) {
+        return page.locator("#purchases-body tr[data-id='" + purchaseId + "']");
+    }
+
+    public Locator rowActions() {
+        return rows().locator("button, a:not(.plant-link)");
+    }
+
+    public Locator cell(Locator row, String column) {
+        return row.locator("td.purchase-" + column);
     }
 
     public Locator row(String plantName) {
