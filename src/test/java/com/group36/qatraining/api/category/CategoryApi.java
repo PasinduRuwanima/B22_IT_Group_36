@@ -29,8 +29,4 @@ public final class CategoryApi {
                 JsonNode.class
         );
     }
-package com.group36.qatraining.api.category;
-
-public class CategoryApi {
-    
 }
