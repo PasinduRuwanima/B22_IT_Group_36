@@ -8,11 +8,13 @@ import com.group36.qatraining.api.category.CategoryApi;
 import com.group36.qatraining.api.common.ApiClient;
 import com.group36.qatraining.api.common.ApiResult;
 import com.group36.qatraining.api.plant.PlantApi;
+import com.group36.qatraining.api.sales.SalesApi;
 import com.group36.qatraining.support.common.Config;
 import com.group36.qatraining.support.common.PayloadLoader;
 import com.group36.qatraining.support.common.TestContext;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,14 +27,21 @@ public final class PlantData {
 
     public static class Fixture {
         public final String prefix;
+        public final int parentCategoryId;
+        public final String parentCategoryName;
         public final int categoryId;
         public final String categoryName;
         public JsonNode plant;
         public final List<String> names = new ArrayList<>();
         public final Set<Integer> tracked = new LinkedHashSet<>();
+        public final Map<String, JsonNode> namedPlants = new LinkedHashMap<>();
+        public final Map<String, Integer> extraCategories = new LinkedHashMap<>();
+        public final Map<String, String> extraCategoryNames = new LinkedHashMap<>();
 
-        public Fixture(String prefix, int categoryId, String categoryName) {
+        public Fixture(String prefix, int parentCategoryId, String parentCategoryName, int categoryId, String categoryName) {
             this.prefix = prefix;
+            this.parentCategoryId = parentCategoryId;
+            this.parentCategoryName = parentCategoryName;
             this.categoryId = categoryId;
             this.categoryName = categoryName;
         }
@@ -74,7 +83,7 @@ public final class PlantData {
         }
     }
 
-    private static int category(TestContext ctx, String name, Integer parentId) {
+    public static int createCategory(TestContext ctx, String name, Integer parentId) {
         ObjectNode body = PayloadLoader.loadPayload("category/category.json", ObjectNode.class);
         body.put("name", name);
         if (parentId == null) {
@@ -100,10 +109,11 @@ public final class PlantData {
     public static void setupFixture(TestContext ctx) {
         Config.requireWrites();
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 7);
-        int parent = category(ctx, "M" + suffix, null);
+        String parentCategoryName = "M" + suffix;
+        int parentCategoryId = createCategory(ctx, parentCategoryName, null);
         String categoryName = "S" + suffix;
-        int categoryId = category(ctx, categoryName, parent);
-        Fixture f = new Fixture("P" + suffix, categoryId, categoryName);
+        int categoryId = createCategory(ctx, categoryName, parentCategoryId);
+        Fixture f = new Fixture("P" + suffix, parentCategoryId, parentCategoryName, categoryId, categoryName);
         ctx.state().put("plant.fixture", f);
         // LIFO: delete only this fixture's plants before its two categories.
         ctx.addCleanup(() -> {
@@ -114,8 +124,9 @@ public final class PlantData {
                 throw new IllegalStateException("Cannot find fixture for cleanup");
             }
             for (JsonNode p : content) {
-                if (p.path("name").asText().startsWith(f.prefix)
-                        && p.path("categoryId").asInt(-1) == f.categoryId) {
+                int cid = p.path("categoryId").asInt(-1);
+                boolean fixtureCategory = cid == f.categoryId || f.extraCategories.containsValue(cid);
+                if (p.path("name").asText().contains(f.prefix) && fixtureCategory) {
                     ids.add(p.path("id").intValue());
                 }
             }
@@ -130,9 +141,13 @@ public final class PlantData {
     }
 
     public static ObjectNode payload(TestContext ctx, String name, double price, int quantity) {
+        return payload(ctx, name, fixture(ctx).categoryId, price, quantity);
+    }
+
+    public static ObjectNode payload(TestContext ctx, String name, int categoryId, double price, int quantity) {
         ObjectNode body = PayloadLoader.loadPayload("plant/plant.json", ObjectNode.class);
         body.put("name", name)
-                .put("categoryId", fixture(ctx).categoryId)
+                .put("categoryId", categoryId)
                 .put("price", price)
                 .put("quantity", quantity);
         return body;
@@ -161,13 +176,76 @@ public final class PlantData {
     }
 
     public static JsonNode seedPlant(TestContext ctx, String name, int quantity) {
-        ApiResult<JsonNode> r = PlantApi.create(ctx.api(), ctx.admin(), payload(ctx, name, 12.50, quantity));
+        return seedPlant(ctx, name, fixture(ctx).categoryId, 12.50, quantity);
+    }
+
+    public static JsonNode seedPlant(TestContext ctx, String name, double price, int quantity) {
+        return seedPlant(ctx, name, fixture(ctx).categoryId, price, quantity);
+    }
+
+    public static JsonNode seedPlant(TestContext ctx, String name, int categoryId, double price, int quantity) {
+        ApiResult<JsonNode> r = PlantApi.create(ctx.api(), ctx.admin(), payload(ctx, name, categoryId, price, quantity));
         track(ctx, r);
         JsonNode data = dataOf(r);
         if (r.status() != 201 || !data.isObject()) {
             throw new IllegalStateException("Plant precondition: " + r.status() + " " + r.rawBody());
         }
+        int plantId = data.path("id").intValue();
+        ctx.addCleanup(() -> removePlant(ctx, plantId));
         return data;
+    }
+
+    public static int seedSale(TestContext ctx, int plantId, int quantity) {
+        ObjectNode body = ApiClient.mapper().createObjectNode()
+                .put("plantId", plantId)
+                .put("quantity", quantity);
+        ApiResult<JsonNode> r = SalesApi.create(ctx.api(), ctx.admin(), body);
+        JsonNode idNode = dataOf(r).path("id");
+        if (r.status() != 201 || !idNode.isIntegralNumber() || !idNode.canConvertToInt()) {
+            throw new IllegalStateException("Sale precondition: " + r.status() + " " + r.rawBody());
+        }
+        int saleId = idNode.intValue();
+        ctx.addCleanup(() -> {
+            ApiResult<JsonNode> d = SalesApi.remove(ctx.api(), ctx.admin(), saleId);
+            if (!Set.of(200, 404).contains(d.status())) {
+                throw new IllegalStateException("Sale cleanup " + saleId + ": " + d.status());
+            }
+        });
+        return saleId;
+    }
+
+    public static String uniqueNameOfLength(TestContext ctx, int length) {
+        var f = fixture(ctx);
+        if (length >= f.prefix.length()) {
+            String base = f.prefix + " PlantNameBoundaryCheck";
+            String candidate = base.substring(0, length).trim();
+            while (candidate.length() < length) {
+                candidate = candidate + "x";
+            }
+            return candidate;
+        }
+        for (int attempt = 0; attempt < 20; attempt++) {
+            String token = UUID.randomUUID().toString().replace("-", "").substring(0, Math.max(1, length - 1));
+            String candidate = ("F" + token).substring(0, length);
+            boolean exists = matching(ctx, candidate).stream()
+                    .anyMatch(p -> p.path("name").asText().equalsIgnoreCase(candidate));
+            if (!exists) {
+                ctx.addCleanup(() -> {
+                    for (JsonNode p : matching(ctx, candidate)) {
+                        if (p.path("name").asText().equalsIgnoreCase(candidate)
+                                && p.path("categoryId").asInt(-1) == f.categoryId) {
+                            removePlant(ctx, p.path("id").intValue());
+                        }
+                    }
+                });
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Could not generate unique plant name of length " + length);
+    }
+
+    public static String uniqueCategoryName(String prefixChar) {
+        return prefixChar + UUID.randomUUID().toString().replace("-", "").substring(0, 7);
     }
 
     public static List<JsonNode> matching(TestContext ctx, String search) {
