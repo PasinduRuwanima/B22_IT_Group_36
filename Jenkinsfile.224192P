@@ -58,7 +58,13 @@ pipeline {
           if (Test-Path reports) { Remove-Item reports -Recurse -Force }
           if (Test-Path target\\allure-results) { Remove-Item target\\allure-results -Recurse -Force }
           New-Item reports -ItemType Directory | Out-Null
-          if (Test-Path app.pid) { throw "Stale app.pid detected: verify and stop old process manually before retrying." }
+          if (Test-Path app.pid) {
+            $oldPid = (Get-Content app.pid -ErrorAction SilentlyContinue | Select-Object -First 1)
+            if ($oldPid -and (Get-Process -Id ([int]$oldPid.Trim()) -ErrorAction SilentlyContinue)) {
+              throw "Stale app.pid (PID $oldPid) is still running: stop it manually before retrying."
+            }
+            Remove-Item app.pid, start-app.cmd -Force -ErrorAction SilentlyContinue
+          }
         '''
       }
     }
@@ -87,14 +93,36 @@ pipeline {
             if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) {
               throw "Port 8080 is already occupied. Stop the running app or untick START_APP."
             }
-            if (-not $env:TRAINING_BUGS) { Remove-Item Env:TRAINING_BUGS -ErrorAction SilentlyContinue }
             $jar = (Resolve-Path $env:APP_JAR).Path
-            $app = Start-Process -FilePath "java" -ArgumentList "-jar", ('"' + $jar + '"') `
-              -WorkingDirectory (Split-Path $jar) `
-              -RedirectStandardOutput (Join-Path $pwd "app.log") `
-              -RedirectStandardError (Join-Path $pwd "app-error.log") `
-              -PassThru -WindowStyle Hidden
-            $app.Id | Out-File -Encoding ascii app.pid
+            $ws = (Get-Location).Path
+            $logOut = Join-Path $ws "app.log"
+            $logErr = Join-Path $ws "app-error.log"
+            $launcher = Join-Path $ws "start-app.cmd"
+            $javaExe = if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin\\java.exe"))) {
+              Join-Path $env:JAVA_HOME "bin\\java.exe"
+            } else {
+              "java"
+            }
+
+            $lines = @('@echo off')
+            if ($env:TRAINING_BUGS) {
+              $lines += ('set "TRAINING_BUGS=' + $env:TRAINING_BUGS + '"')
+            } else {
+              $lines += 'set "TRAINING_BUGS="'
+            }
+            $lines += ('"' + $javaExe + '" -jar "' + $jar + '" > "' + $logOut + '" 2> "' + $logErr + '"')
+            Set-Content -Path $launcher -Value $lines -Encoding ASCII
+
+            # Launch detached via WMI so Jenkins durable-task does not wait on inherited stdio handles.
+            $proc = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+              CommandLine      = ('cmd.exe /c "' + $launcher + '"')
+              CurrentDirectory = (Split-Path $jar)
+            }
+            if ($proc.ReturnValue -ne 0) {
+              throw "Failed to start QA Training App (Win32_Process.Create ReturnValue=$($proc.ReturnValue))"
+            }
+            $proc.ProcessId | Out-File -Encoding ascii app.pid
+            Write-Host "Launched QA Training App detached (PID=$($proc.ProcessId))"
           '''
           script { env.APP_STARTED = 'true' }
         }
@@ -146,12 +174,10 @@ pipeline {
           powershell '''
             $pidText = (Get-Content app.pid -ErrorAction SilentlyContinue | Select-Object -First 1)
             if ($pidText) {
-              $process = Get-Process -Id ([int]$pidText) -ErrorAction SilentlyContinue
-              if ($process -and $process.ProcessName -eq "java") {
-                Stop-Process -Id $process.Id -Force
-              }
+              $pidNum = [int]$pidText.Trim()
+              & taskkill /F /T /PID $pidNum 2>$null | Out-Null
             }
-            Remove-Item app.pid -Force -ErrorAction SilentlyContinue
+            Remove-Item app.pid, start-app.cmd -Force -ErrorAction SilentlyContinue
           '''
         }
       }
