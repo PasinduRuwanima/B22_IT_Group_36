@@ -100,7 +100,8 @@ pipeline {
       steps {
         withEnv([
           'JENKINS_NODE_COOKIE=dontKillMe',
-          "TRAINING_BUGS=${params.PLANTED_BUGS == 'off' ? 'none' : ''}"
+          "APP_JAR=${params.APP_JAR ?: 'C:\\qa-app\\qa-training-app.jar'}",
+          "TRAINING_BUGS=${(params.PLANTED_BUGS ?: 'on') == 'off' ? 'none' : ''}"
         ]) {
           powershell '''
             $ErrorActionPreference = "Stop"
@@ -172,16 +173,20 @@ pipeline {
             setup     : '@setup'
           ]
 
+          def selectedModule = params.MODULE ?: 'all-group'
+          def selectedSuite = params.SUITE ?: 'all'
+          def plantedBugs = params.PLANTED_BUGS ?: 'on'
+
           def tagExpr
-          if (params.SUITE == 'setup') {
+          if (selectedSuite == 'setup') {
             tagExpr = '@setup'
-          } else if (params.MODULE == 'all-group') {
-            tagExpr = suiteFilters[params.SUITE]
+          } else if (selectedModule == 'all-group') {
+            tagExpr = suiteFilters[selectedSuite]
           } else {
-            tagExpr = "@${params.MODULE} and (${suiteFilters[params.SUITE]})"
+            tagExpr = "@${selectedModule} and (${suiteFilters[selectedSuite]})"
           }
 
-          echo "Executing Cucumber tags: ${tagExpr} (PLANTED_BUGS=${params.PLANTED_BUGS}, START_APP=${params.START_APP})"
+          echo "Executing Cucumber tags: ${tagExpr} (PLANTED_BUGS=${plantedBugs}, START_APP=${params.START_APP})"
           catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
             bat "mvn test \"-Dcucumber.filter.tags=${tagExpr}\""
           }
