@@ -1,6 +1,6 @@
 # Area: CATALOG_REGISTRATION - SRS v2.2 UI test cases
 @ui @catalog_registration @224166P
-Feature: Member 2 catalog and registration UI tests
+Feature: Ruwanima 224166P catalog and registration UI tests
 
   @TC_UI_CR_001
   Scenario: TC_UI_CR_001 empty Full Name is rejected

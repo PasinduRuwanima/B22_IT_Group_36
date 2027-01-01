@@ -1,6 +1,6 @@
 # Area: CATALOG_REGISTRATION - SRS v2.2 API test cases
 @api @catalog_registration @224166P
-Feature: Member 2 catalog and registration API tests
+Feature: Ruwanima 224166P catalog and registration API tests
   Background:
     Given a unique registration payload is prepared
 
