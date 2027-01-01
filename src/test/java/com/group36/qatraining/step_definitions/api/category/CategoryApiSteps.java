@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group36.qatraining.support.common.Config;
 import com.microsoft.playwright.APIRequest;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.APIResponse;
@@ -25,10 +26,11 @@ import io.cucumber.java.en.When;
 
 public class CategoryApiSteps {
 
-    private static final String BASE_URL = System.getProperty("BASE_URL",
-            System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
-    private static final String ADMIN_USER = System.getenv().getOrDefault("ADMIN_USER", "admin");
-    private static final String ADMIN_PASS = System.getenv().getOrDefault("ADMIN_PASSWORD", "Admin@123");
+    private static final String BASE_URL = Config.baseUrl();
+    private static final String ADMIN_USER = Config.adminUsername();
+    private static final String ADMIN_PASS = Config.adminPassword();
+    private static final String CLIENT_USER = Config.clientUsername();
+    private static final String CLIENT_PASS = Config.clientPassword();
 
     private final ObjectMapper mapper = new ObjectMapper();
     private Playwright playwright;
@@ -242,7 +244,7 @@ public class CategoryApiSteps {
 
     @When("I send a PUT request to {string} with name {string} using a Client token")
     public void iSendAPutRequestUsingAClientToken(String endpoint, String name) throws Exception {
-        Map<String, String> clientCreds = Map.of("username", "user", "password", "User@123");
+        Map<String, String> clientCreds = Map.of("username", CLIENT_USER, "password", CLIENT_PASS);
         APIResponse loginRes = api.post("/api/client/public/auth/login",
                 RequestOptions.create().setData(clientCreds));
         assertEquals(200, loginRes.status(), "Client login failed");
