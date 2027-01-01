@@ -51,4 +51,30 @@ mvn test "-Dcucumber.filter.tags=@bug and not @review"
 mvn test "-Dcucumber.filter.tags=@ui" "-DHEADLESS=false"
 ```
 
+## Check Ruwanima's reported bugs
+
+Run all 34 Member 2 scenarios against the disposable local test database:
+
+```powershell
+$env:ALLOW_TEST_WRITES = 'true'
+mvn test "-Dcucumber.filter.tags=@224166P"
+```
+
+The test-owned catalog fixtures (categories, plants, prices, and stock quantities)
+are removed after each scenario. Registration scenarios create unique accounts that
+are retained because the application has no test-account deletion endpoint. Use only
+the isolated test schema.
+
+Run only the four reported bug scenarios when needed:
+
+```powershell
+$env:ALLOW_TEST_WRITES = 'true'
+mvn test "-Dcucumber.filter.tags=@BUG_001 or @BUG_002 or @BUG_003 or @BUG_004"
+```
+
+Set `ADMIN_PASSWORD` in `.env` first. The stock and pagination scenarios create and
+remove their own catalog fixtures. The registration scenarios create unique accounts,
+so keep this run on the disposable test schema. Until the application defects are fixed,
+these four regression scenarios are expected to fail with evidence of the corresponding bugs.
+
 Generated reports are written to `reports/cucumber-report.html`, `reports/cucumber-report.json`, and `reports/cucumber-junit.xml`.
