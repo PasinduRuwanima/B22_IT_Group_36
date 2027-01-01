@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,36 +37,115 @@ public class CategoryApiSteps {
     private Playwright playwright;
     private APIRequestContext api;
     private String token;
+    private String seedToken;
     private APIResponse response;
     private JsonNode jsonBody;
     private Integer createdCategoryId;
+    private Integer seededMainId;
+    private final List<Integer> createdCategoryIds = new ArrayList<>();
+    private final List<Integer> seededCategoryIds = new ArrayList<>();
 
     @Before("@category and @api")
-    public void setUp() {
-        playwright = Playwright.create();
+    public void setUp() throws Exception {
+        playwright = Playwright.create(new Playwright.CreateOptions()
+                .setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));
         api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(BASE_URL));
+        seedFixtureCategories();
     }
 
     @After("@category and @api")
     public void tearDown() {
-        if (createdCategoryId != null && token != null && api != null) {
-            api.delete("/api/admin/categories/" + createdCategoryId,
-                    RequestOptions.create().setHeader("Authorization", "Bearer " + token));
-            createdCategoryId = null;
+        String cleanupToken = token != null ? token : seedToken;
+        if (cleanupToken != null && api != null) {
+            List<Integer> toDelete = new ArrayList<>(createdCategoryIds);
+            Collections.reverse(toDelete);
+            for (Integer id : toDelete) {
+                api.delete("/api/admin/categories/" + id,
+                        RequestOptions.create().setHeader("Authorization", "Bearer " + cleanupToken));
+            }
+            List<Integer> seededToDelete = new ArrayList<>(seededCategoryIds);
+            Collections.reverse(seededToDelete);
+            for (Integer id : seededToDelete) {
+                api.delete("/api/admin/categories/" + id,
+                        RequestOptions.create().setHeader("Authorization", "Bearer " + cleanupToken));
+            }
         }
+        createdCategoryId = null;
+        seededMainId = null;
+        createdCategoryIds.clear();
+        seededCategoryIds.clear();
         if (api != null) api.dispose();
         if (playwright != null) playwright.close();
     }
 
-    @Given("I have an active Admin API token")
-    public void iHaveAnActiveAdminApiToken() throws Exception {
+    private String loginAdmin() throws Exception {
         Map<String, String> payload = Map.of("username", ADMIN_USER, "password", ADMIN_PASS);
         APIResponse res = api.post("/api/admin/auth/login", RequestOptions.create().setData(payload));
         assertEquals(200, res.status(), "Admin login failed");
         JsonNode body = mapper.readTree(res.text());
-        token = body.has("data") && body.get("data").has("token")
+        return body.has("data") && body.get("data").has("token")
                 ? body.get("data").get("token").asText()
                 : body.get("token").asText();
+    }
+
+    private Integer findCategoryIdByName(String name, boolean mainOnly) throws Exception {
+        String path = mainOnly ? "/api/admin/categories/main" : "/api/admin/categories?search=" + name + "&size=100";
+        APIResponse res = api.get(path, RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+        if (res.status() != 200) return null;
+        JsonNode root = mapper.readTree(res.text()).path("data");
+        JsonNode list = mainOnly ? root : root.path("content");
+        if (list.isArray()) {
+            for (JsonNode item : list) {
+                if (name.equalsIgnoreCase(item.path("name").asText())) {
+                    return item.path("id").asInt();
+                }
+            }
+        }
+        return null;
+    }
+
+    private int createSeedCategory(String name, Integer parentId) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        APIResponse res = api.post("/api/admin/categories", RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + seedToken)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        assertEquals(201, res.status(), "Failed to seed category '" + name + "': " + res.text());
+        int id = mapper.readTree(res.text()).path("data").path("id").asInt();
+        seededCategoryIds.add(id);
+        return id;
+    }
+
+    private void seedFixtureCategories() throws Exception {
+        seedToken = loginAdmin();
+        Integer existingMain = findCategoryIdByName("M1ApiMain", true);
+        if (existingMain != null) {
+            seededMainId = existingMain;
+        } else {
+            seededMainId = createSeedCategory("M1ApiMain", null);
+        }
+
+        if (findCategoryIdByName("M1ApiChd", false) == null) {
+            createSeedCategory("M1ApiChd", seededMainId);
+        }
+
+        APIResponse countRes = api.get("/api/admin/categories?size=1",
+                RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+        int total = countRes.status() == 200
+                ? mapper.readTree(countRes.text()).path("data").path("totalElements").asInt(0)
+                : 0;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
+        int needed = Math.max(0, 11 - total);
+        for (int i = 1; i <= needed; i++) {
+            createSeedCategory("M1P" + suffix + String.format("%02d", i), null);
+        }
+    }
+
+    @Given("I have an active Admin API token")
+    public void iHaveAnActiveAdminApiToken() throws Exception {
+        token = loginAdmin();
     }
 
     @When("I send a GET request to {string}")
@@ -130,6 +210,7 @@ public class CategoryApiSteps {
         jsonBody = mapper.readTree(response.text());
         if (response.status() == 201 && jsonBody.has("data") && jsonBody.get("data").has("id")) {
             createdCategoryId = jsonBody.get("data").get("id").asInt();
+            createdCategoryIds.add(createdCategoryId);
         }
     }
 
@@ -165,6 +246,7 @@ public class CategoryApiSteps {
         jsonBody = mapper.readTree(response.text());
         if (response.status() == 201 && jsonBody.has("data") && jsonBody.get("data").has("id")) {
             createdCategoryId = jsonBody.get("data").get("id").asInt();
+            createdCategoryIds.add(createdCategoryId);
         }
     }
 
@@ -203,7 +285,24 @@ public class CategoryApiSteps {
         response = api.delete("/api/admin/categories/" + createdCategoryId,
                 RequestOptions.create().setHeader("Authorization", "Bearer " + token));
         jsonBody = mapper.readTree(response.text());
+        createdCategoryIds.remove(createdCategoryId);
         createdCategoryId = null;
+    }
+
+    @When("I send a GET request for the existing main category {string}")
+    public void iSendAGetRequestForTheExistingMainCategory(String name) throws Exception {
+        Integer id = findCategoryIdByName(name, true);
+        assertTrue(id != null && id > 0, "Main category '" + name + "' not found");
+        seededMainId = id;
+        iSendAGetRequestTo("/api/admin/categories/" + id);
+    }
+
+    @When("I send a DELETE request for the existing main category {string}")
+    public void iSendADeleteRequestForTheExistingMainCategory(String name) throws Exception {
+        Integer id = findCategoryIdByName(name, true);
+        assertTrue(id != null && id > 0, "Main category '" + name + "' not found");
+        seededMainId = id;
+        iSendADeleteRequestTo("/api/admin/categories/" + id);
     }
 
     @When("I send a DELETE request to {string}")
@@ -265,6 +364,12 @@ public class CategoryApiSteps {
     @Then("the returned category ID should be {int}")
     public void theReturnedCategoryIdShouldBe(int expectedId) {
         assertEquals(expectedId, jsonBody.get("data").get("id").asInt());
+    }
+
+    @Then("the returned category ID should match the existing main category ID")
+    public void theReturnedCategoryIdShouldMatchExistingMainCategoryId() {
+        assertTrue(seededMainId != null && seededMainId > 0, "Seeded main category ID missing");
+        assertEquals(seededMainId.intValue(), jsonBody.get("data").get("id").asInt());
     }
 
 }
