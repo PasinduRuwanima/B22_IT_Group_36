@@ -1,3 +1,4 @@
+
 // Area: COMMON - Shared Group 36 local Windows Jenkins pipeline (all modules + per-module filter)
 pipeline {
   agent any
@@ -69,6 +70,7 @@ pipeline {
         powershell '''
           $ErrorActionPreference = "Stop"
           if (Test-Path reports) { Remove-Item reports -Recurse -Force }
+          if (Test-Path target\\allure-results) { Remove-Item target\\allure-results -Recurse -Force }
           New-Item reports -ItemType Directory | Out-Null
           if (Test-Path app.pid) { throw "Stale app.pid detected: verify and stop old process manually before retrying." }
         '''
@@ -80,7 +82,10 @@ pipeline {
         bat 'mvn test-compile'
         bat 'mvn test "-Dcucumber.execution.dry-run=true"'
         // Remove dry-run output so it is not published as real test evidence.
-        powershell 'if (Test-Path reports) { Get-ChildItem reports | Remove-Item -Force -Recurse }'
+        powershell '''
+          if (Test-Path reports) { Get-ChildItem reports | Remove-Item -Force -Recurse }
+          if (Test-Path target\\allure-results) { Remove-Item target\\allure-results -Recurse -Force }
+        '''
       }
     }
 
@@ -181,6 +186,13 @@ pipeline {
         reportName  : 'Cucumber HTML Report',
         keepAll     : true,
         allowMissing: true
+      ])
+      allure([
+        includeProperties: false,
+        jdk              : '',
+        properties       : [],
+        reportBuildPolicy: 'ALWAYS',
+        results          : [[path: 'target/allure-results']]
       ])
     }
   }
