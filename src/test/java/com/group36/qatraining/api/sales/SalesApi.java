@@ -29,4 +29,13 @@ public final class SalesApi {
                 JsonNode.class
         );
     }
+
+    // The query string is appended as written, so empty and encoded values reach the server unchanged.
+    public static ApiResult<JsonNode> list(APIRequestContext api, String token, String queryString) {
+        return ApiClient.request(
+                api,
+                ApiOptions.of("GET", BASE + "?" + queryString).token(token),
+                JsonNode.class
+        );
+    }
 }
