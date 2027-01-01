@@ -4,6 +4,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.group36.qatraining.support.common.Config;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
@@ -19,10 +20,9 @@ import io.cucumber.java.en.When;
 
 public class CategoryUiSteps {
 
-    private static final String BASE_URL = System.getProperty("BASE_URL",
-            System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
-    private static final String ADMIN_USER = System.getenv().getOrDefault("ADMIN_USER", "admin");
-    private static final String ADMIN_PASS = System.getenv().getOrDefault("ADMIN_PASSWORD", "Admin@123");
+    private static final String BASE_URL = Config.baseUrl();
+    private static final String ADMIN_USER = Config.adminUsername();
+    private static final String ADMIN_PASS = Config.adminPassword();
 
     private Playwright playwright;
     private Browser browser;
@@ -32,7 +32,7 @@ public class CategoryUiSteps {
     @Before("@category and @ui")
     public void setUp() {
         playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(Config.headless()));
         page = browser.newPage();
     }
 
