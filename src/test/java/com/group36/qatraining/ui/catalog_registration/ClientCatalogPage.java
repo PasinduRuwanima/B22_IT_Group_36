@@ -20,12 +20,15 @@ public class ClientCatalogPage {
     }
 
     public Locator cards() {
-        Locator byTestId = page.getByTestId("plant-card");
-        return byTestId.count() > 0 ? byTestId : page.locator("[class*='plant-card']");
+        return grid().locator(".card");
+    }
+
+    public Locator grid() {
+        return page.getByTestId("plant-grid");
     }
 
     public Locator summary() {
-        return page.getByTestId("catalog-summary");
+        return page.getByTestId("list-summary");
     }
 
     public Locator search() {
@@ -34,26 +37,33 @@ public class ClientCatalogPage {
     }
 
     public Locator categoryFilter() {
-        Locator byTestId = page.getByTestId("category-filter");
-        return byTestId.count() > 0 ? byTestId : page.locator("select");
+        return page.getByTestId("catalog-category-filter");
+    }
+
+    public Locator searchButton() {
+        return page.getByTestId("catalog-search-button");
     }
 
     public Locator buyButton(String plantName) {
-        return page.locator(".plant-card, [data-testid='plant-card']")
+        return cards()
                 .filter(new Locator.FilterOptions().setHasText(plantName))
                 .getByRole(com.microsoft.playwright.options.AriaRole.BUTTON,
                         new Locator.GetByRoleOptions().setName("Buy"));
     }
 
     public Locator outOfStockBadge(String plantName) {
-        return page.locator(".plant-card, [data-testid='plant-card']")
+        return cards()
                 .filter(new Locator.FilterOptions().setHasText(plantName))
                 .getByText("Out of Stock");
     }
 
     public Locator inStockBadge(String plantName) {
-        return page.locator(".plant-card, [data-testid='plant-card']")
+        return cards()
                 .filter(new Locator.FilterOptions().setHasText(plantName))
                 .getByText("In Stock");
+    }
+
+    public Locator card(String plantName) {
+        return cards().filter(new Locator.FilterOptions().setHasText(plantName));
     }
 }
