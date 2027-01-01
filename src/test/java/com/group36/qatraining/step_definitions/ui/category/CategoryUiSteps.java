@@ -38,8 +38,15 @@ public class CategoryUiSteps {
 
     @After("@category and @ui")
     public void tearDown() {
+        lastCreatedCategory = null;
         if (browser != null) browser.close();
         if (playwright != null) playwright.close();
+    }
+
+    private boolean isNoParent(String text) {
+        String t = text.trim();
+        return t.isEmpty() || t.equals("-") || t.equals("—")
+                || t.equals("–") || t.equals("?") || t.equalsIgnoreCase("None");
     }
 
     @Given("I am not logged in to the web app")
@@ -147,6 +154,19 @@ public class CategoryUiSteps {
         }
     }
 
+    @Then("every visible category row should have parent {string}")
+    public void everyVisibleCategoryRowShouldHaveParent(String expectedParent) {
+        Locator rows = page.locator("table tbody tr");
+        rows.first().waitFor();
+        int count = rows.count();
+        assertTrue(count > 0, "Expected at least 1 row for parent filter: " + expectedParent);
+        for (int i = 0; i < count; i++) {
+            String parentText = rows.nth(i).locator("td").nth(2).innerText().trim();
+            assertTrue(parentText.equalsIgnoreCase(expectedParent),
+                    "Row " + (i + 1) + " has parent '" + parentText + "' instead of '" + expectedParent + "'");
+        }
+    }
+
     @When("I filter categories by parent {string}")
     public void iFilterCategoriesByParent(String parentName) {
         Locator filterSelect = page.locator("select[name*='parent' i], select#parentFilter, select").first();
@@ -155,36 +175,57 @@ public class CategoryUiSteps {
         page.waitForTimeout(500);
     }
 
-    @When("I sort categories by Parent ascending")
+     @When("I sort categories by Parent ascending")
     public void iSortCategoriesByParentAscending() {
-        Locator parentHeader = page.locator("th:has-text('Parent'), a:has-text('Parent'), button:has-text('Parent')").first();
+        Locator parentHeader = page.locator("th a:has-text('Parent'), th button:has-text('Parent'), a:has-text('Parent')").first();
+        if (!parentHeader.isVisible()) {
+            parentHeader = page.locator("th:has-text('Parent')").first();
+        }
         parentHeader.waitFor();
         parentHeader.click();
-        page.waitForTimeout(500);
+        page.waitForLoadState();
+        page.waitForTimeout(800);
     }
 
     @When("I sort categories by Parent descending")
     public void iSortCategoriesByParentDescending() {
-        Locator parentHeader = page.locator("th:has-text('Parent'), a:has-text('Parent'), button:has-text('Parent')").first();
+        Locator parentHeader = page.locator("th a:has-text('Parent'), th button:has-text('Parent'), a:has-text('Parent')").first();
+        if (!parentHeader.isVisible()) {
+            parentHeader = page.locator("th:has-text('Parent')").first();
+        }
         parentHeader.waitFor();
         parentHeader.click();
-        page.waitForTimeout(500);
+        page.waitForLoadState();
+        page.waitForTimeout(800);
     }
+
 
     @Then("main categories with no parent should appear first")
     public void mainCategoriesWithNoParentShouldAppearFirst() {
-        String firstParentCell = page.locator("table tbody tr").first().locator("td").nth(2).innerText().trim();
-        assertTrue(firstParentCell.isEmpty() || firstParentCell.equals("-") || firstParentCell.equals("—")
-                || firstParentCell.equals("–") || firstParentCell.equals("?") || firstParentCell.equalsIgnoreCase("None"),
-                "Expected first row to have no parent, but found: " + firstParentCell);
+        List<String> parents = page.locator("table tbody tr td:nth-child(3)").allInnerTexts();
+        assertTrue(!parents.isEmpty(), "Expected at least 1 row in table");
+        boolean seenParent = false;
+        for (String p : parents) {
+            if (isNoParent(p)) {
+                assertTrue(!seenParent, "Found a parentless category after a sub-category in ascending sort: " + parents);
+            } else {
+                seenParent = true;
+            }
+        }
     }
 
     @Then("main categories with no parent should appear last")
     public void mainCategoriesWithNoParentShouldAppearLast() {
-        String lastParentCell = page.locator("table tbody tr").last().locator("td").nth(2).innerText().trim();
-        assertTrue(lastParentCell.isEmpty() || lastParentCell.equals("-") || lastParentCell.equals("—")
-                || lastParentCell.equals("–") || lastParentCell.equals("?") || lastParentCell.equalsIgnoreCase("None"),
-                "Expected last row to have no parent, but found: " + lastParentCell);
+        List<String> parents = page.locator("table tbody tr td:nth-child(3)").allInnerTexts();
+        assertTrue(!parents.isEmpty(), "Expected at least 1 row in table");
+        boolean seenNoParent = false;
+        for (String p : parents) {
+            if (isNoParent(p)) {
+                seenNoParent = true;
+            } else {
+                assertTrue(!seenNoParent, "Found a sub-category after a parentless category in descending sort: " + parents);
+            }
+        }
     }
 
     @When("I create a main category named {string} via the UI")
@@ -276,7 +317,6 @@ public class CategoryUiSteps {
         } catch (Exception ignored) {
         }
         page.waitForTimeout(800);
-        lastCreatedCategory = null;
     }
 
     @Then("the category {string} should not appear in the categories table")
@@ -288,6 +328,7 @@ public class CategoryUiSteps {
         Locator matchingRows = page.locator("table tbody tr").filter(new Locator.FilterOptions().setHasText(nameToCheck));
         assertTrue(matchingRows.count() == 0,
                 "Expected category '" + nameToCheck + "' to be deleted, but it still appears in the table");
+        lastCreatedCategory = null;
     }
 
     @When("I attempt to create a category with name {string} via the UI")

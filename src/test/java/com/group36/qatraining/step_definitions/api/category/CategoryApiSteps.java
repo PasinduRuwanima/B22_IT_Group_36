@@ -260,4 +260,9 @@ public class CategoryApiSteps {
                 .setData(body));
         jsonBody = mapper.readTree(response.text());
     }
+    @Then("the returned category ID should be {int}")
+    public void theReturnedCategoryIdShouldBe(int expectedId) {
+        assertEquals(expectedId, jsonBody.get("data").get("id").asInt());
+    }
+
 }

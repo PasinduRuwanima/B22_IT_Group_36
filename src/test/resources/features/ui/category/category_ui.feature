@@ -28,11 +28,12 @@ Feature: Admin Category Management UI
     Then the message "No category found" should be visible
     And no category rows should match "ZZZ999"
 
-  Scenario: TC_UI_CAT_005 - Filter categories by parent category
+    Scenario: TC_UI_CAT_005 - Filter categories by parent category
     Given I am logged in as an Admin on the web app
     When I navigate to the Admin Categories page
     And I filter categories by parent "M1Indoor"
-    Then the categories table should display at least 1 row
+    Then every visible category row should have parent "M1Indoor"
+
 
   Scenario: TC_UI_CAT_006 - Sort by Parent places main categories first asc and last desc
     Given I am logged in as an Admin on the web app

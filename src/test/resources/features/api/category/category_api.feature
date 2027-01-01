@@ -69,11 +69,13 @@ Feature: Admin Category Management API
     And the API field error for "name" should be "Category name already exists"
 
 
-  Scenario: TC_API_CAT_010 - Get a single category by valid ID
+    Scenario: TC_API_CAT_010 - Get a single category by valid ID
     Given I have an active Admin API token
     When I send a GET request to "/api/admin/categories/1"
     Then the API status code should be 200
     And the API success flag should be true
+    And the returned category ID should be 1
+
 
   Scenario: TC_API_CAT_011 - Return 404 for a non-existent category ID
     Given I have an active Admin API token
