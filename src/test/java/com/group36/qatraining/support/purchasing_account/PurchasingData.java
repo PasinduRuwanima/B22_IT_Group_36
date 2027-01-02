@@ -14,7 +14,9 @@ import com.group36.qatraining.support.common.Config;
 import com.group36.qatraining.support.common.PayloadLoader;
 import com.group36.qatraining.support.common.TestContext;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -23,9 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public final class PurchasingData {
     private static final String KEY = "pur.fixture";
-    private static final String SECOND_CLIENT_TOKEN = "pur.secondClientToken";
+    private static final String SECOND_CLIENT_LOGIN = "pur.secondClientLogin";
+    private static final String CLIENT_PURCHASES = "pur.clientPurchases";
+    private static final String SECOND_CLIENT_PURCHASES = "pur.secondClientPurchases";
 
-    // Test-only account that never buys anything: used to prove purchase lists are not shared.
+    // Test-only account with no purchases between scenarios: anything it buys is removed by the
+    // fixture cleanup. Used to prove purchase lists are not shared.
     public static final String SECOND_USER = "m6auto_b";
     public static final String SECOND_PASSWORD = "Test@1234";
 
@@ -111,10 +116,10 @@ public final class PurchasingData {
     }
 
     // Logs in the second Client, registering the account first if it does not exist yet.
-    public static String secondClientToken(TestContext ctx) {
-        Object cached = ctx.state().get(SECOND_CLIENT_TOKEN);
+    public static LoginData secondClientLogin(TestContext ctx) {
+        LoginData cached = (LoginData) ctx.state().get(SECOND_CLIENT_LOGIN);
         if (cached != null) {
-            return (String) cached;
+            return cached;
         }
         ApiResult<LoginData> login = AuthApi.login(ctx.api(), "client", SECOND_USER, SECOND_PASSWORD);
         if (login.status() != 200) {
@@ -124,9 +129,47 @@ public final class PurchasingData {
             login = AuthApi.login(ctx.api(), "client", SECOND_USER, SECOND_PASSWORD);
         }
         assertEquals(200, login.status(), "second client login; body: " + login.rawBody());
-        String token = login.body().getData().getToken();
-        ctx.state().put(SECOND_CLIENT_TOKEN, token);
-        return token;
+        ctx.state().put(SECOND_CLIENT_LOGIN, login.body().getData());
+        return login.body().getData();
+    }
+
+    public static String secondClientToken(TestContext ctx) {
+        return secondClientLogin(ctx).getToken();
+    }
+
+    public static ObjectNode purchaseBody(TestContext ctx, String label) {
+        ObjectNode body = PayloadLoader.loadPayload("purchasing-account/purchase.json", ObjectNode.class);
+        body.put("plantId", plantId(ctx, label));
+        return body;
+    }
+
+    // Purchase IDs created in this scenario, oldest first.
+    public static List<Integer> clientPurchases(TestContext ctx) {
+        return ids(ctx, CLIENT_PURCHASES);
+    }
+
+    public static List<Integer> secondClientPurchases(TestContext ctx) {
+        return ids(ctx, SECOND_CLIENT_PURCHASES);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Integer> ids(TestContext ctx, String key) {
+        return (List<Integer>) ctx.state().computeIfAbsent(key, k -> new ArrayList<Integer>());
+    }
+
+    // Sales recorded for one fixture plant, as the Admin sees them.
+    public static List<JsonNode> salesOf(TestContext ctx, String plantName) {
+        ApiResult<JsonNode> r = FixtureApi.listSales(ctx.api(), ctx.admin(), plantName);
+        if (r.status() != 200) {
+            throw new IllegalStateException("Sales list failed: HTTP " + r.status() + " " + r.rawBody());
+        }
+        List<JsonNode> sales = new ArrayList<>();
+        for (JsonNode sale : r.body().getData().path("content")) {
+            if (plantName.equals(sale.path("plantName").asText())) {
+                sales.add(sale);
+            }
+        }
+        return sales;
     }
 
     // Removes only what this scenario created, in reverse dependency order:
@@ -137,13 +180,10 @@ public final class PurchasingData {
 
         for (JsonNode plant : f.plants.values()) {
             String name = plant.path("name").asText();
-            ApiResult<JsonNode> sales = FixtureApi.listSales(ctx.api(), token, name);
-            for (JsonNode sale : sales.body().getData().path("content")) {
-                if (name.equals(sale.path("plantName").asText())) {
-                    ApiResult<JsonNode> d = FixtureApi.deleteSale(ctx.api(), token, sale.path("id").intValue());
-                    if (d.status() != 200) {
-                        problems.append("sale ").append(sale.path("id")).append(" -> ").append(d.status()).append("; ");
-                    }
+            for (JsonNode sale : salesOf(ctx, name)) {
+                ApiResult<JsonNode> d = FixtureApi.deleteSale(ctx.api(), token, sale.path("id").intValue());
+                if (d.status() != 200) {
+                    problems.append("sale ").append(sale.path("id")).append(" -> ").append(d.status()).append("; ");
                 }
             }
             ApiResult<JsonNode> d = PlantApi.remove(ctx.api(), token, plant.path("id").intValue());

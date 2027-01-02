@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.group36.qatraining.api.common.ApiResult;
 import com.group36.qatraining.api.plant.PlantApi;
 import com.group36.qatraining.api.purchasing_account.PurchasingApi;
-import com.group36.qatraining.support.common.PayloadLoader;
 import com.group36.qatraining.support.common.TestContext;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -14,8 +13,10 @@ import io.cucumber.java.en.When;
 
 import java.util.Map;
 
+import static com.group36.qatraining.support.purchasing_account.PurchasingData.clientPurchases;
 import static com.group36.qatraining.support.purchasing_account.PurchasingData.plantId;
 import static com.group36.qatraining.support.purchasing_account.PurchasingData.plantName;
+import static com.group36.qatraining.support.purchasing_account.PurchasingData.purchaseBody;
 import static com.group36.qatraining.support.purchasing_account.PurchasingData.secondClientToken;
 import static com.group36.qatraining.support.purchasing_account.PurchasingData.seedPlant;
 import static com.group36.qatraining.support.purchasing_account.PurchasingData.setup;
@@ -57,13 +58,12 @@ public class PurchasingApiSteps {
 
     @When("the client purchases {int} of the fixture plant {string}")
     public void purchase(int quantity, String label) {
-        ObjectNode body = PayloadLoader.loadPayload("purchasing-account/purchase.json", ObjectNode.class);
-        body.put("plantId", plantId(ctx, label));
-        body.put("quantity", quantity);
+        ObjectNode body = purchaseBody(ctx, label).put("quantity", quantity);
         ApiResult<JsonNode> r = PurchasingApi.purchase(ctx.api(), ctx.client(), body);
         ctx.setLastResponse(r);
         if (r.status() == 201) {
             ctx.state().put(LAST_PURCHASE, r.body().getData());
+            clientPurchases(ctx).add(r.body().getData().path("id").intValue());
         }
     }
 
