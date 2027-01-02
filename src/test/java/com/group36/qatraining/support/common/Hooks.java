@@ -51,9 +51,13 @@ public class Hooks {
             playwright = createPlaywright();
         }
         if (browser == null) {
-            browser = playwright.chromium().launch(
-                    new BrowserType.LaunchOptions().setHeadless(Config.headless())
-            );
+            BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions()
+                    .setHeadless(Config.headless());
+            double slowMoMs = Config.slowMoMs();
+            if (slowMoMs > 0) {
+                launchOptions.setSlowMo(slowMoMs);
+            }
+            browser = playwright.chromium().launch(launchOptions);
         }
         BrowserContext browserContext = browser.newContext(
                 new Browser.NewContextOptions()

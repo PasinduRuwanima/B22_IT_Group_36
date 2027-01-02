@@ -56,6 +56,16 @@ public final class Config {
         return !"false".equalsIgnoreCase(get("HEADLESS", "true"));
     }
 
+    public static double slowMoMs() {
+        String raw = get("SLOW_MO", "0").trim();
+        try {
+            double value = Double.parseDouble(raw);
+            return value > 0 ? value : 0;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid SLOW_MO value (expected milliseconds >= 0): " + raw, e);
+        }
+    }
+
     public static boolean allowWrites() {
         return "true".equalsIgnoreCase(get("ALLOW_TEST_WRITES", "false"));
     }

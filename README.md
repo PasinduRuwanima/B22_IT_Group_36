@@ -69,6 +69,9 @@ mvn test "-Dcucumber.filter.tags=@ui"
 # Run Playwright UI tests with a visible browser window (headed mode)
 mvn test "-Dcucumber.filter.tags=@ui" "-DHEADLESS=false"
 
+# Run Playwright UI tests in headed mode slowed down by 500ms per action
+mvn test "-Dcucumber.filter.tags=@ui" "-DHEADLESS=false" "-DSLOW_MO=500"
+
 # Run Playwright UI tests with test writes enabled inline
 mvn test "-Dcucumber.filter.tags=@ui" "-DALLOW_TEST_WRITES=true"
 
@@ -100,6 +103,7 @@ Settings can be configured in `.env`, environment variables, or Maven `-D` prope
 |---|---|---|
 | `BASE_URL` | `http://localhost:8080` | Target application URL |
 | `HEADLESS` | `true` | Set to `false` to watch Playwright run in Chromium |
+| `SLOW_MO` | `0` | Delay in milliseconds between Playwright actions (e.g. `500` in headed mode) |
 | `ALLOW_TEST_WRITES` | `false` | Must be `true` to run tests that write to the local test DB |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / empty | Admin account credentials |
 | `CLIENT_USER` / `CLIENT_PASSWORD` | `user` / empty | Client account credentials |
