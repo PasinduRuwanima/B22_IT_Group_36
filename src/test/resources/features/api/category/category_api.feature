@@ -69,12 +69,12 @@ Feature: Admin Category Management API
     And the API field error for "name" should be "Category name already exists"
 
 
-    Scenario: TC_API_CAT_010 - Get a single category by valid ID
+  Scenario: TC_API_CAT_010 - Get a single category by valid ID
     Given I have an active Admin API token
-    When I send a GET request to "/api/admin/categories/1"
+    When I send a GET request for the existing main category "M1ApiMain"
     Then the API status code should be 200
     And the API success flag should be true
-    And the returned category ID should be 1
+    And the returned category ID should match the existing main category ID
 
 
   Scenario: TC_API_CAT_011 - Return 404 for a non-existent category ID
@@ -110,6 +110,6 @@ Feature: Admin Category Management API
 
   Scenario: TC_API_CAT_015 - Reject deleting a category that has a sub-category
     Given I have an active Admin API token
-    When I send a DELETE request to "/api/admin/categories/1"
+    When I send a DELETE request for the existing main category "M1ApiMain"
     Then the API status code should be 409
     And the API success flag should be false

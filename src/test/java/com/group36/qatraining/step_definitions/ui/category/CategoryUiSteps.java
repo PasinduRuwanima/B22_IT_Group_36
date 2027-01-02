@@ -1,14 +1,27 @@
 package com.group36.qatraining.step_definitions.ui.category;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group36.qatraining.support.common.Config;
+import com.microsoft.playwright.APIRequest;
+import com.microsoft.playwright.APIRequestContext;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.RequestOptions;
 import com.microsoft.playwright.options.SelectOption;
 
 import io.cucumber.java.After;
@@ -19,28 +32,113 @@ import io.cucumber.java.en.When;
 
 public class CategoryUiSteps {
 
-    private static final String BASE_URL = System.getProperty("BASE_URL",
-            System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
-    private static final String ADMIN_USER = System.getenv().getOrDefault("ADMIN_USER", "admin");
-    private static final String ADMIN_PASS = System.getenv().getOrDefault("ADMIN_PASSWORD", "Admin@123");
+    private static final String BASE_URL = Config.baseUrl();
+    private static final String ADMIN_USER = Config.adminUsername();
+    private static final String ADMIN_PASS = Config.adminPassword();
 
+    private final ObjectMapper mapper = new ObjectMapper();
     private Playwright playwright;
+    private APIRequestContext api;
+    private String seedToken;
     private Browser browser;
     private Page page;
     private String lastCreatedCategory;
+    private final List<Integer> seededCategoryIds = new ArrayList<>();
 
     @Before("@category and @ui")
-    public void setUp() {
-        playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+    public void setUp() throws Exception {
+        playwright = Playwright.create(new Playwright.CreateOptions()
+                .setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));
+        api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(BASE_URL));
+        seedUiFixtureCategories();
+        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(Config.headless()));
         page = browser.newPage();
     }
 
     @After("@category and @ui")
     public void tearDown() {
+        if (seedToken != null && api != null) {
+            if (lastCreatedCategory != null) {
+                try {
+                    Integer leftoverId = findCategoryIdByName(lastCreatedCategory, false);
+                    if (leftoverId != null) {
+                        api.delete("/api/admin/categories/" + leftoverId,
+                                RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            List<Integer> seededToDelete = new ArrayList<>(seededCategoryIds);
+            Collections.reverse(seededToDelete);
+            for (Integer id : seededToDelete) {
+                api.delete("/api/admin/categories/" + id,
+                        RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+            }
+        }
         lastCreatedCategory = null;
+        seededCategoryIds.clear();
         if (browser != null) browser.close();
+        if (api != null) api.dispose();
         if (playwright != null) playwright.close();
+    }
+
+    private Integer findCategoryIdByName(String name, boolean mainOnly) throws Exception {
+        String path = mainOnly ? "/api/admin/categories/main" : "/api/admin/categories?search=" + name + "&size=100";
+        APIResponse res = api.get(path, RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+        if (res.status() != 200) return null;
+        JsonNode root = mapper.readTree(res.text()).path("data");
+        JsonNode list = mainOnly ? root : root.path("content");
+        if (list.isArray()) {
+            for (JsonNode item : list) {
+                if (name.equalsIgnoreCase(item.path("name").asText())) {
+                    return item.path("id").asInt();
+                }
+            }
+        }
+        return null;
+    }
+
+    private int createSeedCategory(String name, Integer parentId) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("parentId", parentId);
+        APIResponse res = api.post("/api/admin/categories", RequestOptions.create()
+                .setHeader("Authorization", "Bearer " + seedToken)
+                .setHeader("Content-Type", "application/json")
+                .setData(body));
+        assertEquals(201, res.status(), "Failed to seed UI category '" + name + "': " + res.text());
+        int id = mapper.readTree(res.text()).path("data").path("id").asInt();
+        seededCategoryIds.add(id);
+        return id;
+    }
+
+    private void seedUiFixtureCategories() throws Exception {
+        Map<String, String> payload = Map.of("username", ADMIN_USER, "password", ADMIN_PASS);
+        APIResponse loginRes = api.post("/api/admin/auth/login", RequestOptions.create().setData(payload));
+        assertEquals(200, loginRes.status(), "Admin login failed during UI fixture setup");
+        JsonNode body = mapper.readTree(loginRes.text());
+        seedToken = body.has("data") && body.get("data").has("token")
+                ? body.get("data").get("token").asText()
+                : body.get("token").asText();
+
+        Integer indoorId = findCategoryIdByName("M1Indoor", true);
+        if (indoorId == null) {
+            indoorId = createSeedCategory("M1Indoor", null);
+        }
+        if (findCategoryIdByName("M1Ferns", false) == null) {
+            createSeedCategory("M1Ferns", indoorId);
+        }
+
+        APIResponse countRes = api.get("/api/admin/categories?size=1",
+                RequestOptions.create().setHeader("Authorization", "Bearer " + seedToken));
+        int total = countRes.status() == 200
+                ? mapper.readTree(countRes.text()).path("data").path("totalElements").asInt(0)
+                : 0;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 4);
+        int needed = Math.max(0, 11 - total);
+        for (int i = 1; i <= needed; i++) {
+            createSeedCategory("M1U" + suffix + String.format("%02d", i), null);
+        }
     }
 
     private boolean isNoParent(String text) {

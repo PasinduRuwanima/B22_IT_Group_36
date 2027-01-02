@@ -1,0 +1,11 @@
+{
+  "name": "QA Training App - Group 36 Report",
+  "plugins": {
+    "awesome": {
+      "options": {
+        "singleFile": true,
+        "reportLanguage": "en"
+      }
+    }
+  }
+}
