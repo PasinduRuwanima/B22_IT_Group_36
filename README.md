@@ -30,7 +30,24 @@ Fill in `ADMIN_PASSWORD` and `CLIENT_PASSWORD` in `.env` (never commit `.env`). 
 | 5 | `users_dashboard_health` | `users-dashboard-health` | `@users_dashboard_health` |
 | 6 | `purchasing_account` | `purchasing-account` | `@purchasing_account` |
 
-## Common Commands (PowerShell)
+## Playwright Test Structure
+
+Playwright for Java powers both browser UI tests (`Page` / `BrowserContext`) and API tests (`APIRequestContext`), orchestrated via Cucumber and [TestRunner.java](src/test/java/com/group36/qatraining/runners/TestRunner.java):
+
+- **Playwright lifecycle & browser launch:** `src/test/java/com/group36/qatraining/support/common/Hooks.java`
+- **UI feature files (`@ui`):** `src/test/resources/features/ui/`
+- **UI step definitions:** `src/test/java/com/group36/qatraining/step_definitions/ui/`
+- **UI page objects:** `src/test/java/com/group36/qatraining/ui/`
+- **API feature files (`@api`):** `src/test/resources/features/api/`
+- **API clients & step definitions:** `src/test/java/com/group36/qatraining/api/` and `src/test/java/com/group36/qatraining/step_definitions/api/`
+
+## How to Run Playwright Tests (PowerShell)
+
+Run all commands from the `B22_IT_Group_36` directory. Make sure the local `qa-training-app.jar` is running on `http://localhost:8080` and that you have installed Playwright's Chromium binary during [Setup](#setup) (required because `Hooks.java` sets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`).
+
+> **Note on test writes:** Scenarios that create or modify records require `ALLOW_TEST_WRITES=true` (against `localhost` / `127.0.0.1` only). You can either set `ALLOW_TEST_WRITES=true` in `.env` or pass `"-DALLOW_TEST_WRITES=true"` on the command line.
+
+### Quick Verification
 
 ```powershell
 # Compile / typecheck
@@ -41,15 +58,51 @@ mvn test "-Dcucumber.execution.dry-run=true"
 
 # Connectivity smoke check (requires qa-training-app.jar running on port 8080)
 mvn test "-Dcucumber.filter.tags=@setup"
-
-# Run by tags
-mvn test "-Dcucumber.filter.tags=@api"
-mvn test "-Dcucumber.filter.tags=@ui"
-mvn test "-Dcucumber.filter.tags=@bug and not @review"
-
-# Run UI tests in headed mode
-mvn test "-Dcucumber.filter.tags=@ui" "-DHEADLESS=false"
 ```
+
+### Running Playwright UI (Browser) Tests
+
+```powershell
+# Run all Playwright UI tests in headless Chromium (default)
+mvn test "-Dcucumber.filter.tags=@ui"
+
+# Run Playwright UI tests with a visible browser window (headed mode)
+mvn test "-Dcucumber.filter.tags=@ui" "-DHEADLESS=false"
+
+# Run Playwright UI tests with test writes enabled inline
+mvn test "-Dcucumber.filter.tags=@ui" "-DALLOW_TEST_WRITES=true"
+
+# Run Playwright UI tests for a single module (see module tags above)
+mvn test "-Dcucumber.filter.tags=@ui and @plant"
+
+# Run a single UI scenario by name (regex)
+mvn test "-Dcucumber.filter.tags=@ui" "-Dcucumber.filter.name=Plant"
+```
+
+### Running API and Combined Suites
+
+```powershell
+# Run all Playwright API tests (uses Playwright APIRequestContext)
+mvn test "-Dcucumber.filter.tags=@api"
+
+# Run all non-setup tests (both UI and API)
+mvn test "-Dcucumber.filter.tags=not @setup"
+
+# Run confirmed bug regression scenarios
+mvn test "-Dcucumber.filter.tags=@bug and not @review"
+```
+
+### Configuration Overrides
+
+Settings can be configured in `.env`, environment variables, or Maven `-D` properties (priority: `-D` > env var > `.env` > default):
+
+| Setting | Default | Description |
+|---|---|---|
+| `BASE_URL` | `http://localhost:8080` | Target application URL |
+| `HEADLESS` | `true` | Set to `false` to watch Playwright run in Chromium |
+| `ALLOW_TEST_WRITES` | `false` | Must be `true` to run tests that write to the local test DB |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | `admin` / empty | Admin account credentials |
+| `CLIENT_USER` / `CLIENT_PASSWORD` | `user` / empty | Client account credentials |
 
 ## Check Ruwanima's reported bugs
 
@@ -77,4 +130,10 @@ remove their own catalog fixtures. The registration scenarios create unique acco
 so keep this run on the disposable test schema. Until the application defects are fixed,
 these four regression scenarios are expected to fail with evidence of the corresponding bugs.
 
-Generated reports are written to `reports/cucumber-report.html`, `reports/cucumber-report.json`, and `reports/cucumber-junit.xml`.
+## Test Reports & Failure Evidence
+
+- **Cucumber reports:** `reports/cucumber-report.html` (includes full-page Playwright screenshots attached automatically on UI scenario failures), `reports/cucumber-report.json`, and `reports/cucumber-junit.xml`.
+- **Allure report:** Generated from `target/allure-results`:
+  ```powershell
+  mvn allure:serve
+  ```
