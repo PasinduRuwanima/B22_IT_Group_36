@@ -12,8 +12,13 @@ public class BuyPlantPage {
         this.page = page;
     }
 
-    public void open(int plantId) {
+    // Navigation only, for plants or visitors that do not get the purchase card.
+    public void visit(int plantId) {
         page.navigate("/client/plants/" + plantId + "/buy");
+    }
+
+    public void open(int plantId) {
+        visit(plantId);
         page.getByTestId("buy-card").waitFor(
                 new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)
         );
@@ -26,6 +31,42 @@ public class BuyPlantPage {
 
     public void confirm() {
         page.getByTestId("confirm-purchase").click();
+    }
+
+    public void cancel() {
+        page.getByTestId("cancel-purchase").click();
+    }
+
+    public Locator card() {
+        return page.getByTestId("buy-card");
+    }
+
+    public Locator plantName() {
+        return page.getByTestId("buy-plant-name");
+    }
+
+    public Locator unitPrice() {
+        return page.getByTestId("buy-unit-price");
+    }
+
+    public Locator quantity() {
+        return page.getByTestId("buy-quantity");
+    }
+
+    public Locator confirmButton() {
+        return page.getByTestId("confirm-purchase");
+    }
+
+    public Locator outOfStockMessage() {
+        return page.getByTestId("out-of-stock-message");
+    }
+
+    public Locator notFoundCard() {
+        return page.getByTestId("plant-not-found");
+    }
+
+    public Locator backToCatalog() {
+        return page.getByTestId("back-to-catalog");
     }
 
     public Locator quantityError() {

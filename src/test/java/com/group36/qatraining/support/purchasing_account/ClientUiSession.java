@@ -18,7 +18,10 @@ public final class ClientUiSession {
     }
 
     public static void start(TestContext ctx) {
-        LoginData data = AuthHelper.authenticate(ctx, "client");
+        start(ctx, AuthHelper.authenticate(ctx, "client"));
+    }
+
+    public static void start(TestContext ctx, LoginData data) {
         Map<String, Object> session = new LinkedHashMap<>();
         session.put("token", data.getToken());
         session.put("expiresAt", data.getExpiresAt());
