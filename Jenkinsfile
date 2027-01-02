@@ -225,6 +225,7 @@ pipeline {
             jdk              : '',
             properties       : [],
             reportBuildPolicy: 'ALWAYS',
+            configPath       : 'allurerc.json',
             results          : [[path: 'target/allure-results']]
           ])
         }
